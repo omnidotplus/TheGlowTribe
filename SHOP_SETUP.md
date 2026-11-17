@@ -22,8 +22,16 @@ Paystack clears the charge."*
 | **Paystack** | The gateway that actually clears the Naira. An official Wix payment provider in Nigeria. Connected inside the Wix dashboard — this codebase never sees a key. | **1.5%** per transaction. |
 
 So Paystack is not a competitor to Wix here; it is what makes Wix able to
-charge in NGN at all. Without it, Wix in Nigeria has no way to take a local
-card, USSD or bank transfer.
+charge in NGN at all.
+
+**It is also not optional.** Wix's own gateway, Wix Payments, is not
+available in Nigeria. A Nigerian Wix store has exactly four providers to
+choose from — PayPal, **Paystack**, DPO Group and SeerBit — and one of them
+must be connected before a single order can be paid for. Paystack is the
+one that takes local cards, Verve, USSD and bank transfer.
+
+Neither layer is skippable: the free Wix plan cannot accept payment at all,
+and Premium alone still cannot until a provider is connected.
 
 Reading the catalogue is free. Clearing a card is not. The shop can go live
 as a browsable showroom today and start taking money the day Premium is on.
