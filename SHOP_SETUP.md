@@ -37,9 +37,19 @@ Two accounts. Both free to open.
 
 ### Paystack — 15 minutes
 
-1. **Create an account** at [paystack.com](https://paystack.com) and verify
-   your business (CAC document + bank account). Verification is what lets
-   payouts reach you — you can test before it completes, but not get paid.
+1. **Create an account** at [paystack.com](https://paystack.com).
+
+   A **Starter Business** is enough to run this shop — BVN and a personal
+   bank account, no CAC. It caps **lifetime** collections at ₦8,000,000
+   (roughly 320-400 pieces at these prices) and withholds Transfers,
+   Terminals and Identity Verification, none of which this shop uses.
+   Upgrading to a Registered Business later keeps the same account and
+   keys, so nothing here breaks.
+
+   The thing to decide before opening it: a Starter settles to a *personal*
+   account matching the BVN, so the tribe's merch revenue lands in one
+   individual's account. Legal and common, but worth agreeing with the
+   client rather than defaulting into.
 2. **Settings → API Keys & Webhooks**, copy the **Secret Key**.
    - `sk_test_…` while we're testing
    - `sk_live_…` when you go live
