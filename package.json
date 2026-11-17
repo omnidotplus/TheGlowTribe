@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
+    "@wix/sdk": "^1.21.18",
+    "@wix/stores": "^1.0.1000",
     "astro": "^7.3.2"
   },
   "allowScripts": {

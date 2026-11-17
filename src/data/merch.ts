@@ -50,6 +50,9 @@ export interface Product {
   price?: number;
   /** Wix product id, for the checkout handoff. */
   wixId?: string;
+  /** Wix's own product-page URL. Preferred over a slug-built one when Wix
+      gives it to us, since Wix owns its own routing. */
+  wixUrl?: string;
 }
 
 /* Brand is the price, so the price is never typed twice. */
@@ -164,7 +167,14 @@ export const WIX_CHECKOUT_BASE = '';
 
 export const CHECKOUT_READY = WIX_CHECKOUT_BASE !== '';
 
+/* A product that arrived from Wix carries its own URL, so it is buyable
+   even before WIX_CHECKOUT_BASE is filled in. */
+export const canBuy = (p: Product): boolean => CHECKOUT_READY || Boolean(p.wixUrl);
+
 export function checkoutUrl(p?: Product): string {
+  /* Wix hands back a real product URL once it is the source; trust it over
+     a slug we assembled ourselves. */
+  if (p?.wixUrl) return p.wixUrl;
   if (!WIX_CHECKOUT_BASE) return '#checkout-pending';
   return p ? `${WIX_CHECKOUT_BASE}/product-page/${p.slug}` : WIX_CHECKOUT_BASE;
 }

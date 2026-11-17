@@ -9,31 +9,33 @@ shows that list and every buy button reads "Checkout opening soon".
 
 ---
 
-## What this costs
+## Wix and Paystack are not alternatives
 
-| | Cost |
-|---|---|
-| Wix Headless — catalogue, CMS, APIs, reading products | **Free.** No API fees, no developer tier. |
-| Taking an actual payment | **Wix Premium, from ~$29/mo.** |
+They are two layers of the same thing, and the original architecture note in
+`checkout.astro` had it right: *"the Wix-hosted payment handoff … once
+Paystack clears the charge."*
+
+| Layer | What it does | Cost |
+|---|---|---|
+| **Wix Headless** | The catalogue, the CMS, the cart, the checkout page. The thing the client logs into to add a t-shirt. | **Free.** No API fees, no developer tier. |
+| **Wix Premium** | The right to accept money at all. Required before *any* payment provider can be connected. | From **~$29/mo**. |
+| **Paystack** | The gateway that actually clears the Naira. An official Wix payment provider in Nigeria. Connected inside the Wix dashboard — this codebase never sees a key. | **1.5%** per transaction. |
+
+So Paystack is not a competitor to Wix here; it is what makes Wix able to
+charge in NGN at all. Without it, Wix in Nigeria has no way to take a local
+card, USSD or bank transfer.
 
 Reading the catalogue is free. Clearing a card is not. The shop can go live
-as a browsable showroom today and start taking money the day the Premium
-plan is on.
+as a browsable showroom today and start taking money the day Premium is on.
 
 ---
 
 ## 1. Install the SDK
 
-Not installed yet — the attempt timed out on this machine.
-
-```
-cd site
-npm install @wix/sdk @wix/stores
-```
-
-The code already handles the package being missing (`src/data/wix.ts` uses a
-dynamic import inside a try/catch), which is why the build currently passes
-without it.
+**Done.** `@wix/sdk` and `@wix/stores` are in `package.json`, and
+`src/data/wix.ts` is written against their actual installed type
+definitions — the V3 catalogue (`productsV3.searchProducts`), not the V1
+`products.queryProducts` that most tutorials still show.
 
 ## 2. Create the Wix project
 
@@ -54,25 +56,32 @@ WIX_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 Add the same variable to the host's environment settings so production
 builds can read it.
 
-## 4. Create the two collections
+## 4. Set the Brand on every product
 
 **This is the part that must be exact.** Brand is what sets the price on
-this site, and brand is read from the Wix collection a product belongs to.
-In Wix → Store Products → Collections, create exactly:
+this site, and it is read from Wix's own **Brand** field on the product —
+not from collections, so there is no name-matching to get wrong and no
+product that can fall between two collections.
 
-- **The Glow Tribe**
-- **Omnidot**
+In Wix → Store Products → (product) → **Brand**, use exactly:
 
-Every product must be in one of them. A product in neither still appears —
-it is filed under Omnidot and named in the build log — but it will be priced
-wrong, so it is worth getting right.
+- **The Glow Tribe** → ₦25,000
+- **Omnidot** → ₦20,000
+
+A product with no recognised brand still appears — filed under Omnidot and
+named in the build log — but it will be priced wrong, so it is worth getting
+right. (`The Glow Tribe`, `Glow Tribe`, `GlowTribe` and `TGT` are all
+accepted; anything else is not.)
+
+Note that once Wix is the source, **Wix's own price wins** — the flat brand
+rule is only the fallback for a product whose price Wix cannot give us.
 
 ## 5. Add the products
 
 Seed it with the seven in `src/data/merch.ts` (`FALLBACK_PRODUCTS`). Images
 are already web-ready in `site/public/img/shop/`.
 
-| Product | Collection | Price |
+| Product | Brand | Price |
 |---|---|---|
 | Not Hidden | The Glow Tribe | ₦25,000 |
 | Created for Good Works | The Glow Tribe | ₦25,000 |
@@ -89,15 +98,27 @@ land on the right Wix product page.
 Set the currency to **NGN** in Wix → Settings → Store settings, or prices
 will come back in dollars.
 
-## 6. Paste the checkout URL
+## 6. Connect Paystack, then paste the checkout URL
 
-In `src/data/merch.ts`:
+**Paystack** (Wix dashboard → *Accept Payments* → *See More Payment
+Options* → *Connect* next to Paystack). Paste the Public and Secret keys
+from Paystack → *Settings → API Keys & Webhooks*. Two things to watch:
+
+- The site must already be on a **Premium plan** — Wix will not let you
+  connect any provider otherwise.
+- The **Wix currency and the Paystack currency must match (NGN)**, or
+  transactions are declined. Set it in Wix → *Settings → Store settings*.
+- Your Paystack account must be **verified** before payouts land.
+
+Then, in `src/data/merch.ts`:
 
 ```ts
 export const WIX_CHECKOUT_BASE = 'https://your-wix-site.com';
 ```
 
-Buy buttons go live the moment this is non-empty.
+Buy buttons go live the moment this is non-empty. Products that arrive from
+Wix carry their own product URL, so they become buyable even before this is
+filled in.
 
 ## 7. Wire the rebuild
 

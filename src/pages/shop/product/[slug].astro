@@ -12,7 +12,7 @@ import Layout from '../../../layouts/Layout.astro';
 import Nav from '../../../components/Nav.astro';
 import DropsNotify from '../../../components/DropsNotify.astro';
 import {
-  loadProducts, formatPrice, imageSrc, BRAND_LABEL, checkoutUrl, CHECKOUT_READY,
+  loadProducts, formatPrice, imageSrc, BRAND_LABEL, checkoutUrl, canBuy,
 } from '../../../data/merch';
 
 export async function getStaticPaths() {
@@ -76,7 +76,7 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
                is pasted into merch.ts the button is disabled rather than
                linking nowhere -- a buy button that silently fails is worse
                than one that says it isn't open. -->
-          {CHECKOUT_READY ? (
+          {canBuy(p) ? (
             <a class="shop-cta" href={checkoutUrl(p)} target="_blank" rel="noopener noreferrer">
               Add to bag
             </a>
