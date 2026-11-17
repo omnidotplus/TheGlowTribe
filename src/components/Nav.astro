@@ -92,13 +92,17 @@ const isCart = Astro.url.pathname === '/shop/cart';
       this component added for the marketplace -- added 16 Oct, real
       markup ported from the validated skeleton. Colour comes from
       currentColor (the bar's own --tnav-fg), so it flips with the bar. */}
+  {/* 3 Nov: the count badge is gone. It was hard-coded to "2" with a
+      matching aria-label, so every shop page told a visitor they had two
+      items waiting and the cart page then told them it was empty. The cart
+      lives on Wix now, so there is no count to read from
+      this side -- and a badge that cannot be true is worse than no badge. */}
   {isShop && (
-    <a class="tnav__bag" href="/shop/cart" aria-label="Bag, 2 items" aria-current={isCart ? 'page' : undefined}>
+    <a class="tnav__bag" href="/shop/cart" aria-label="Bag" aria-current={isCart ? 'page' : undefined}>
       <svg viewBox="0 0 22 22" fill="none" aria-hidden="true">
         <path d="M4 7h14l-1.2 12H5.2L4 7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
         <path d="M8 7V5.4a3 3 0 0 1 6 0V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
       </svg>
-      <span class="tnav__bag-count" aria-hidden="true"><span>2</span></span>
     </a>
   )}
   {!onShopAll && (

@@ -1,0 +1,162 @@
+---
+/* PRODUCT — one page per real piece. 3 Nov.
+
+   Was a single hard-coded page (/shop/product) showing "Bushel Overshirt",
+   with a comment saying there was "no catalogue to route against until Wix
+   is connected". There is a catalogue now -- src/data/merch.ts -- so this
+   is a real static route: seven pages, built at build time, each with its
+   own URL for the nav, for search, and for the Wix product deep link.
+
+   No footer (client note, 16 Oct). */
+import Layout from '../../../layouts/Layout.astro';
+import Nav from '../../../components/Nav.astro';
+import DropsNotify from '../../../components/DropsNotify.astro';
+import {
+  loadProducts, formatPrice, imageSrc, BRAND_LABEL, checkoutUrl, CHECKOUT_READY,
+} from '../../../data/merch';
+
+export async function getStaticPaths() {
+  const products = await loadProducts();
+  return products.map(p => ({ params: { slug: p.slug }, props: { p } }));
+}
+
+const { p } = Astro.props;
+const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View ${i + 1}`);
+---
+<Layout
+  title={`${p.name} | The Glow Tribe Shop`}
+  description={`${p.name} — ${BRAND_LABEL[p.brand]}, ${formatPrice(p)}.`}
+  pageStylesHref="/styles/shop.css"
+  bodyClass="shop"
+>
+  <Nav current="shop" ctaMuted />
+
+  <main class="shop-ember shop-sub__top">
+    <div class="shop-container" data-fade>
+      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / <a href="/shop/all">Shop all</a> / {p.name}</p>
+
+      <div class="shop-product">
+        <div class="shop-product__gallery">
+          <!-- 16 Oct, client note: thumbnails above the main image, not
+               below. Only rendered when there is more than one view --
+               a single thumbnail is a control that does nothing. -->
+          {p.images.length > 1 && (
+            <div class="shop-product__thumbs">
+              {p.images.map((img, i) => (
+                <button type="button" class="shop-product__thumb"
+                        aria-current={i === 0 ? 'true' : undefined}
+                        aria-label={`${viewLabel(i)} view`} data-src={imageSrc(img)}>
+                  <img src={imageSrc(img)} alt="" width="800" height="1000"
+                       loading="lazy" decoding="async">
+                </button>
+              ))}
+            </div>
+          )}
+          <div class="shop-product__main">
+            <img id="productMain" src={imageSrc(p.images[0])} alt={p.name}
+                 width="1000" height="1000" decoding="async">
+          </div>
+        </div>
+
+        <div class="shop-product__info">
+          <p class="shop__eyebrow shop-product__brand">{BRAND_LABEL[p.brand]}</p>
+          <h1 class="shop__h2 shop-product__name">{p.name}</h1>
+          <p class="shop-product__price">{formatPrice(p)}</p>
+          {p.verse && <p class="shop-product__verse">{p.verse}</p>}
+
+          <p class="shop-product__label">Size</p>
+          <ul class="shop-product__sizes" id="size-list">
+            {p.sizes.map(z => (
+              <li><button type="button" aria-pressed="false">{z}</button></li>
+            ))}
+          </ul>
+
+          <!-- THE HANDOFF. Wix owns the cart, the payment and the order;
+               this site never touches a card detail. Until the Wix site URL
+               is pasted into merch.ts the button is disabled rather than
+               linking nowhere -- a buy button that silently fails is worse
+               than one that says it isn't open. -->
+          {CHECKOUT_READY ? (
+            <a class="shop-cta" href={checkoutUrl(p)} target="_blank" rel="noopener noreferrer">
+              Add to bag
+            </a>
+          ) : (
+            <button type="button" class="shop-cta" disabled>Checkout opening soon</button>
+          )}
+
+          <!-- 17 Oct, client note: "look at the extra information and
+               layout.. incorporate it" [reference image]. Fabric + fit
+               facts, a fit note, a size-guide link, delivery & returns --
+               own copy, not the reference's, same structural beats. -->
+          <div class="shop-product__facts">
+            <span>{p.category === 'T-shirts' ? 'Cotton jersey' : 'Brushed fleece'}</span>
+            <span>Relaxed fit</span>
+          </div>
+
+          <p class="shop-product__note">Printed in a limited run. Shown on a 1.80m frame, size M.</p>
+
+          <div class="shop-product__guide">
+            <span>Size guide</span>
+            <a href="#">See the size guide</a>
+          </div>
+
+          <div class="shop-product__delivery">
+            <p class="shop-product__label">Delivery &amp; returns</p>
+            <div class="shop-product__delivery-row">
+              <svg viewBox="0 0 22 22" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="1.5"/>
+                <ellipse cx="11" cy="11" rx="3.2" ry="8" stroke="currentColor" stroke-width="1.5"/>
+                <path d="M3 11h16" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              <div>
+                <!-- 3 Nov: was "We ship worldwide. UK orders arrive in 3-5
+                     days" -- carried over from the GBP placeholder build.
+                     TODO(client): real delivery windows and rates. -->
+                <p>Delivered across Nigeria.</p>
+                <p>Lagos and Warri in 2&ndash;4 days, elsewhere in 5&ndash;7.</p>
+              </div>
+            </div>
+            <div class="shop-product__delivery-row">
+              <svg viewBox="0 0 22 22" fill="none" aria-hidden="true">
+                <path d="M4 9a7 7 0 0 1 12.5-4.2M18 9V4.8h-4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M18 13a7 7 0 0 1-12.5 4.2M4 13v4.2h4.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <div>
+                <p>Exchanges within 14 days.</p>
+                <p><a href="#">See the full policy</a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <DropsNotify />
+
+  <!-- 17 Oct, client note: "i can't select size" -- the size and
+       thumbnail buttons had aria-pressed/aria-current in the markup but
+       nothing ever toggled them. Single-select, same is:inline convention
+       as the filter pills on /shop/all. -->
+  <script is:inline>
+    (() => {
+      const sizes = document.querySelectorAll('#size-list button');
+      sizes.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          sizes.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        });
+      });
+
+      const thumbs = document.querySelectorAll('.shop-product__thumb');
+      const main = document.getElementById('productMain');
+      thumbs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          thumbs.forEach(b => b.removeAttribute('aria-current'));
+          btn.setAttribute('aria-current', 'true');
+          if (main && btn.dataset.src) main.src = btn.dataset.src;
+        });
+      });
+    })();
+  </script>
+</Layout>

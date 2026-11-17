@@ -1,40 +1,29 @@
 ---
 /* SHOP ALL — the actual overview. 16 Oct, client note: "theres meant to be
    see more which carries the user to the actual overview.. things sorted
-   by category and all". Grouped into the same four categories collections.
-   astro already names (Outerwear/Tops/Bottoms/Accessories), each its own
-   heading + grid -- this is what makes it the overview rather than a
-   longer version of the landing page's flat inventory grid. No footer
-   (client note, 16 Oct). */
+   by category and all". No footer (client note, 16 Oct).
+
+   3 Nov: real catalogue, and the grouping changed with it. The old four
+   sections (Outerwear/Tops/Bottoms/Accessories) described a placeholder
+   inventory of scarves, totes and shorts that does not exist -- the real
+   merch is seven pieces across two brands. BRAND is now the split, because
+   brand IS the price here (Glow Tribe ₦25,000, Omnidot ₦20,000), so the
+   sections explain the two price points instead of leaving them looking
+   arbitrary. Garment type is still carried in the data for later. */
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
+import { loadProducts, brandOf, BRAND_LABEL, formatPrice, imageSrc, type Brand } from '../../data/merch';
 
-/* 17 Oct, client note: "make everything in naira.. lowest amount being
-   13,000 Naira" -- same per-product price as shop.astro/checkout, not a
-   fresh conversion, so this grid never disagrees with the landing page or
-   the checkout recap for the same item. */
-const products = [
-  { name: 'Lamp Crew Sweat',  price: '₦63,000',  sizes: ['XS','S','M','L'], category: 'Tops' },
-  { name: 'Workroom Shirt',   price: '₦39,000',  sizes: ['XS','S','M','L'], category: 'Tops' },
-  { name: 'Set Tee',          price: '₦31,500',  sizes: ['XS','S','M','L'], category: 'Tops' },
-  { name: 'Ply Hoodie',       price: '₦87,500',  sizes: ['XS','S','M','L'], category: 'Outerwear' },
-  { name: 'Bushel Overshirt', price: '₦111,500', sizes: ['XS','S','M','L'], category: 'Outerwear' },
-  { name: 'Takeline Shorts',  price: '₦48,500',  sizes: ['XS','S','M','L'], category: 'Bottoms' },
-  { name: 'Ridge Cap',        price: '₦26,000',  sizes: ['S','M','L'],      category: 'Accessories' },
-  { name: 'Rig Tote',         price: '₦33,500',  sizes: ['One size'],       category: 'Accessories' },
-  { name: 'Grain Scarf',      price: '₦43,000',  sizes: ['One size'],       category: 'Accessories', soldOut: true },
-  { name: 'Monitor Beanie',   price: '₦22,500',  sizes: ['One size'],       category: 'Accessories' },
-];
-
-const categoryOrder = ['Outerwear', 'Tops', 'Bottoms', 'Accessories'];
-const sections = categoryOrder
-  .map(category => ({ category, items: products.filter(p => p.category === category) }))
+const all = await loadProducts();
+const brandOrder: Brand[] = ['glowtribe', 'omnidot'];
+const sections = brandOrder
+  .map(brand => ({ brand, label: BRAND_LABEL[brand], items: brandOf(all, brand) }))
   .filter(s => s.items.length > 0);
 ---
 <Layout
   title="Shop all | The Glow Tribe Shop"
-  description="Every piece, sorted by category."
+  description="Every piece, by brand."
   pageStylesHref="/styles/shop.css"
   bodyClass="shop"
 >
@@ -50,33 +39,28 @@ const sections = categoryOrder
            on the matching section; "All" clears it. Progressive
            enhancement over the already-complete static sections below,
            not a data refetch. -->
-      <div class="shop-filter" role="group" aria-label="Filter by category">
+      <div class="shop-filter" role="group" aria-label="Filter by brand">
         <button type="button" data-filter="all" aria-pressed="true">All</button>
-        {categoryOrder.map(c => (
-          <button type="button" data-filter={c.toLowerCase()} aria-pressed="false">{c}</button>
+        {sections.map(s => (
+          <button type="button" data-filter={s.brand} aria-pressed="false">{s.label}</button>
         ))}
       </div>
 
       {sections.map(s => (
-        <section class="shop-all__section" data-category={s.category.toLowerCase()} aria-labelledby={`cat-${s.category.toLowerCase()}`} data-fade>
-          <h2 class="shop__eyebrow shop-all__cat" id={`cat-${s.category.toLowerCase()}`}>{s.category}</h2>
+        <section class="shop-all__section" data-category={s.brand} aria-labelledby={`cat-${s.brand}`} data-fade>
+          <h2 class="shop__eyebrow shop-all__cat" id={`cat-${s.brand}`}>{s.label}</h2>
           <div class="shop-grid">
             {s.items.map(p => (
-              <a
-                class="shop-card"
-                href="/shop/product"
-                data-state={p.soldOut ? 'sold-out' : undefined}
-              >
+              <a class="shop-card" href={`/shop/product/${p.slug}`}>
                 <div class="shop-card__slot">
-                  <span>Product 4:5</span>
-                  <div class="shop-card__back" aria-hidden="true"><span>Product 4:5 — back</span></div>
+                  <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
+                       loading="lazy" decoding="async">
                 </div>
                 <div class="shop-card__cap">
                   <span class="shop-card__name">{p.name}</span>
-                  <span class="shop-card__price">{p.price}</span>
-                  <ul class="shop-card__sizes">{p.sizes.map(s => <li>{s}</li>)}</ul>
+                  <span class="shop-card__price">{formatPrice(p)}</span>
+                  <ul class="shop-card__sizes">{p.sizes.map(z => <li>{z}</li>)}</ul>
                 </div>
-                {p.soldOut && <span class="visually-hidden">Sold out</span>}
               </a>
             ))}
           </div>

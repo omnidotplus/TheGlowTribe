@@ -4,46 +4,26 @@
    what changed in the port: one card style everywhere, a minimal real
    colour set, real fonts, every debug caption removed.
 
-   Catalogue data is placeholder content -- the client's note is explicit
-   that product images stay blank. Prices/names/sizes are the same
-   placeholder set the skeleton used throughout, not real inventory. */
+   3 Nov: REAL CATALOGUE. The client supplied nine mockups
+   (glowtribe_merch/) and a flat price rule -- Glow Tribe ₦25,000, Omnidot
+   ₦20,000. Every product list on every shop page now imports from
+   src/data/merch.ts instead of keeping its own copy, which is what the
+   old comments kept promising and never did.
+
+   What went with the placeholders: the "Sizes, live." stock table and the
+   collection's run/remaining counters. Both were invented numbers. Against
+   invented products that was set dressing; against real ones it is a stock
+   claim to a customer, and stock lives in the Wix dashboard now. */
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import { loadProducts, brandOf, formatPrice, imageSrc } from '../data/merch';
 
-/* 17 Oct, client note: "make everything in naira.. lowest amount being
-   13,000 Naira" -- every price below is the same product's price on every
-   page it appears on (shop.astro / all.astro / category.astro / checkout
-   / confirmation / product), scaled from the old GBP placeholder set
-   rather than re-invented per page, so nothing drifts between the
-   landing grid and the checkout recap of the same item. */
-const newArrivals = [
-  { name: 'Lamp Crew Sweat', price: '₦63,000', sizes: ['XS','S','M','L'] },
-  { name: 'Workroom Shirt',  price: '₦39,000', sizes: ['XS','S','M','L'] },
-  { name: 'Ply Hoodie',      price: '₦87,500', sizes: ['XS','S','M','L'] },
-  { name: 'Ridge Cap',       price: '₦26,000', sizes: ['S','M','L'] },
-  { name: 'Rig Tote',        price: '₦33,500', sizes: ['One size'] },
-];
-
-const inventory = [
-  { name: 'Bushel Overshirt', price: '₦111,500', sizes: ['XS','S','M','L'] },
-  { name: 'Set Tee',          price: '₦31,500',  sizes: ['XS','S','M','L'] },
-  { name: 'Grain Scarf',      price: '₦43,000',  sizes: ['One size'], soldOut: true },
-  { name: 'Takeline Shorts',  price: '₦48,500',  sizes: ['XS','S','M','L'] },
-  { name: 'Monitor Beanie',   price: '₦22,500',  sizes: ['One size'] },
-  { name: 'Cue Cardigan',     price: '₦82,000',  sizes: ['XS','S','M','L'] },
-  { name: 'Flat Cap',         price: '₦28,000',  sizes: ['S','M','L'] },
-  { name: 'Frame Belt',       price: '₦41,000',  sizes: ['S','M','L'] },
-  { name: 'House Socks',      price: '₦13,000',  sizes: ['One size'] },
-  { name: 'Panel Jacket',     price: '₦153,500', sizes: ['S','M','L'], tabletDrop: true },
-];
-
-const stock = [
-  { name: 'Bushel Overshirt', xs: 4,  s: 7,  m: 6,  l: 2 },
-  { name: 'Set Tee',          xs: 11, s: 9,  m: 14, l: 8 },
-  { name: 'Grain Scarf',      xs: 0,  s: 0,  m: 0,  l: 0, soldOut: true },
-  { name: 'Takeline Shorts',  xs: 3,  s: 5,  m: 5,  l: 1 },
-];
+/* The Glow Tribe's own three lead, since this is their shop; the full
+   seven sit in the inventory grid below. */
+const products = await loadProducts();
+const newArrivals = brandOf(products, 'glowtribe');
+const inventory = products;
 ---
 <Layout
   title="Shop | The Glow Tribe"
@@ -60,14 +40,19 @@ const stock = [
   <div class="shop-ember" data-ground="ember">
 
     <header class="shop-hero" aria-labelledby="hero-h">
+      <!-- Six crops travel the spiral, so six of the seven pieces ride it.
+           aria-hidden stays: it is scenery, and every one of these products
+           is reachable as a real link in the grids below. -->
       <div class="spiral" aria-hidden="true">
         <div class="spiral__stage">
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
-          <div class="spiral__crop"><div class="spiral__slot"><span>4:5</span></div></div>
+          {products.slice(0, 6).map(p => (
+            <div class="spiral__crop">
+              <div class="spiral__slot">
+                <img src={imageSrc(p.card)} alt="" width="800" height="1000"
+                     loading="lazy" decoding="async">
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -94,15 +79,15 @@ const stock = [
       <h2 class="shop__h2 shop-showroom__h" id="na-h">New arrivals.</h2>
       <div class="shop-grid">
         {newArrivals.map(p => (
-          <a class="shop-card" href="#">
+          <a class="shop-card" href={`/shop/product/${p.slug}`}>
             <div class="shop-card__slot">
-              <span>Product 4:5</span>
-              <div class="shop-card__back" aria-hidden="true"><span>Product 4:5 — back</span></div>
+              <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
+                   loading="lazy" decoding="async">
             </div>
             <div class="shop-card__cap">
               <span class="shop-card__name">{p.name}</span>
-              <span class="shop-card__price">{p.price}</span>
-              <ul class="shop-card__sizes">{p.sizes.map(s => <li>{s}</li>)}</ul>
+              <span class="shop-card__price">{formatPrice(p)}</span>
+              <ul class="shop-card__sizes">{p.sizes.map(z => <li>{z}</li>)}</ul>
             </div>
           </a>
         ))}
@@ -116,25 +101,20 @@ const stock = [
   <main>
     <section class="shop-sec shop-dark-0" data-ground="dark" id="catalogue" aria-labelledby="cat-h" data-fade>
       <div class="shop-container">
-        <p class="shop__eyebrow shop-sec__eyebrow">33 items · updated weekly</p>
+        <p class="shop__eyebrow shop-sec__eyebrow">{products.length} pieces · two brands</p>
         <h2 class="shop__h2" id="cat-h">The tribe's inventory.</h2>
         <div class="shop-grid">
           {inventory.map(p => (
-            <a
-              class={`shop-card${p.tabletDrop ? ' shop-grid__tablet-drop' : ''}`}
-              href="/shop/product"
-              data-state={p.soldOut ? 'sold-out' : undefined}
-            >
+            <a class="shop-card" href={`/shop/product/${p.slug}`}>
               <div class="shop-card__slot">
-                <span>Product 4:5</span>
-                <div class="shop-card__back" aria-hidden="true"><span>Product 4:5 — back</span></div>
+                <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
+                     loading="lazy" decoding="async">
               </div>
               <div class="shop-card__cap">
                 <span class="shop-card__name">{p.name}</span>
-                <span class="shop-card__price">{p.price}</span>
-                <ul class="shop-card__sizes">{p.sizes.map(s => <li>{s}</li>)}</ul>
+                <span class="shop-card__price">{formatPrice(p)}</span>
+                <ul class="shop-card__sizes">{p.sizes.map(z => <li>{z}</li>)}</ul>
               </div>
-              {p.soldOut && <span class="visually-hidden">Sold out</span>}
             </a>
           ))}
         </div>
@@ -152,12 +132,18 @@ const stock = [
       <div class="shop-container">
         <h2 class="shop__h2" id="coll-h">Set Apart, first run.</h2>
         <div class="shop-collection__grid">
-          <div class="shop-collection__slot"><span>Collection 4:5</span></div>
+          <div class="shop-collection__slot">
+            <img src={imageSrc('card-not-hidden')} alt="Not Hidden tee"
+                 width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <!-- Run size and units remaining were invented and are gone with
+               the stock table, for the same reason. What's left is counted
+               from the catalogue itself, so it cannot drift. -->
           <ul class="shop-collection__list">
-            <li><span class="shop-collection__row"><span class="shop-collection__k">Pieces</span><span class="shop-collection__v">9</span></span></li>
-            <li><span class="shop-collection__row"><span class="shop-collection__k">Makers</span><span class="shop-collection__v">4</span></span></li>
-            <li><span class="shop-collection__row"><span class="shop-collection__k">Run</span><span class="shop-collection__v">120</span></span></li>
-            <li><span class="shop-collection__row"><span class="shop-collection__k">Remaining</span><span class="shop-collection__v">31</span></span></li>
+            <li><span class="shop-collection__row"><span class="shop-collection__k">Pieces</span><span class="shop-collection__v">{products.length}</span></span></li>
+            <li><span class="shop-collection__row"><span class="shop-collection__k">Brands</span><span class="shop-collection__v">2</span></span></li>
+            <li><span class="shop-collection__row"><span class="shop-collection__k">Tees</span><span class="shop-collection__v">{products.filter(p => p.category === 'T-shirts').length}</span></span></li>
+            <li><span class="shop-collection__row"><span class="shop-collection__k">Sweats</span><span class="shop-collection__v">{products.filter(p => p.category === 'Hoodies & Sweats').length}</span></span></li>
           </ul>
         </div>
       </div>
@@ -166,31 +152,27 @@ const stock = [
     <section class="shop-sec shop-dark-2" data-ground="dark" id="archive" aria-labelledby="ed-h" data-fade>
       <div class="shop-container">
         <h2 class="shop__h2" id="ed-h">Worn, not staged.</h2>
+        <!-- "Worn, not staged" -- so these are the two on-body shots in the
+             set, not the flat mockups. -->
         <div class="shop-showcase2">
-          <div class="shop-showcase2__slot"><span>Showcase 4:5</span></div>
-          <div class="shop-showcase2__slot"><span>Showcase 4:5</span></div>
+          <div class="shop-showcase2__slot">
+            <img src={imageSrc('card-not-of-this-world')} alt="Not Of This World tee, worn"
+                 width="800" height="1000" loading="lazy" decoding="async">
+          </div>
+          <div class="shop-showcase2__slot">
+            <img src={imageSrc('card-omnidot-hoodie')} alt="Omnidot hoodie, worn"
+                 width="800" height="1000" loading="lazy" decoding="async">
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="shop-sec shop-dark-1" data-ground="dark" aria-labelledby="stock-h" data-fade>
-      <div class="shop-container">
-        <h2 class="shop__h2" id="stock-h">Sizes, live.</h2>
-        <table class="shop-stock">
-          <thead>
-            <tr><th scope="col">Piece</th><th scope="col">XS</th><th scope="col">S</th><th scope="col">M</th><th scope="col">L</th></tr>
-          </thead>
-          <tbody>
-            {stock.map(r => (
-              <tr data-state={r.soldOut ? 'sold-out' : undefined}>
-                <td>{r.name}</td><td>{r.xs}</td><td>{r.s}</td><td>{r.m}</td><td>{r.l}</td>
-                {r.soldOut && <td class="visually-hidden">Sold out</td>}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <!-- 3 Nov: the "Sizes, live." table is gone. It published per-size
+         stock counts (XS 4, S 7, M 6 ...) that were written by hand. Against
+         placeholder products that was set dressing; against real ones it is
+         a stock promise to a customer, and this site has no connection to
+         real stock -- Wix holds it. A live table can come
+         back the day there is a feed to drive it. -->
   </main>
 
   <Footer />

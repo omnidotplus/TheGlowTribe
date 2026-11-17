@@ -1,0 +1,88 @@
+---
+/* CATEGORY — 16 Oct rework, client note: load and inspect
+   vision-naire.com/pages/n-10, take its style for this page. Inspected
+   live: a 2-column editorial grid on a dark ground, large lifestyle-scale
+   images, caption reduced to name + price only (no size chips visible in
+   the grid itself -- those live on the product page, which is the one
+   place they're actually needed). Translated into this project's own
+   system rather than copied: dark ground is already one of this system's
+   three sanctioned grounds (DESIGN.md), not a new addition; type stays
+   Archivo + Martian Mono, no new typeface borrowed from the reference.
+   No footer (client note, 16 Oct).
+
+   17 Oct, client note: "that page is out of place and poor .. its also
+   meant to have a hero like i reference with vision-naire.. i specified
+   the page because of its hero and arrangements". Re-inspected n-10 --
+   the part missed the first pass: above its product grid sits a hero
+   that is PURE TYPE, not a photo -- the category name set at ~384px,
+   pinned top-left right under the nav. That's DESIGN.md's own "type as
+   object" doctrine (Section 1/6: "one monumental type object anchors a
+   screen") -- already this project's rule, just not yet applied here.
+
+   17 Oct, second client note, same day: "remove '4 pieces .. updated
+   weekly' .. the hero is a two column, word and image" -- the byline is
+   gone; the word shares the hero with an image column. Still --t-display
+   (this system's biggest token, not the reference's literal 384px).
+
+   3 Nov: a real route at last. Was one hard-coded "Outerwear" page over
+   placeholder data; the real catalogue has two brands, not four garment
+   categories, so this builds one page per brand and the brand name is
+   the monument. */
+import Layout from '../../../layouts/Layout.astro';
+import Nav from '../../../components/Nav.astro';
+import DropsNotify from '../../../components/DropsNotify.astro';
+import {
+  loadProducts, brandOf, BRAND_LABEL, formatPrice, imageSrc, type Brand,
+} from '../../../data/merch';
+
+export async function getStaticPaths() {
+  const all = await loadProducts();
+  return (['glowtribe', 'omnidot'] as Brand[])
+    .map(brand => ({
+      params: { brand },
+      props: { brand, label: BRAND_LABEL[brand], items: brandOf(all, brand) },
+    }))
+    .filter(r => r.props.items.length > 0);
+}
+
+const { label, items } = Astro.props;
+---
+<Layout
+  title={`${label} | The Glow Tribe Shop`}
+  description={`${label} — pieces made by the tribe, sold by the tribe.`}
+  pageStylesHref="/styles/shop.css"
+  bodyClass="shop"
+>
+  <Nav current="shop" ctaMuted />
+
+  <main class="shop-dark shop-sub__top">
+    <div class="shop-container" data-fade>
+      <header class="shop-category-hero">
+        <p class="shop-breadcrumb"><a href="/shop">Shop</a> / <a href="/shop/collections">Collections</a> / {label}</p>
+        <div class="shop-category-hero__grid">
+          <h1 class="shop-category-hero__name">{label}</h1>
+          <div class="shop-category-hero__image">
+            <img src={imageSrc(items[0].card)} alt={items[0].name}
+                 width="800" height="1000" decoding="async">
+          </div>
+        </div>
+      </header>
+      <div class="shop-editorial-grid">
+        {items.map(p => (
+          <a class="shop-editorial-item" href={`/shop/product/${p.slug}`}>
+            <div class="shop-editorial-item__slot">
+              <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
+                   loading="lazy" decoding="async">
+            </div>
+            <div class="shop-editorial-item__cap">
+              <span class="shop-editorial-item__name">{p.name}</span>
+              <span class="shop-editorial-item__price">{formatPrice(p)}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </main>
+
+  <DropsNotify />
+</Layout>

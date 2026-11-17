@@ -267,6 +267,15 @@ body.shop { overflow-x: hidden; }
   font-family: var(--f-mono); font-size: 14px; letter-spacing: .12em;
   text-transform: uppercase; color: var(--n-500);
 }
+/* 3 Nov: real pieces ride the spiral. The crop is a fixed 272x340 and the
+   sources are pre-cropped 4:5, so this never letterboxes. */
+.spiral__slot { overflow: hidden; }
+.spiral__slot img,
+.shop-collection__slot img,
+.shop-showcase2__slot img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+.shop-collection__slot, .shop-showcase2__slot { overflow: hidden; }
 
 @media (max-width: 1375px) { .spiral__stage { --spiral-k: .93; } }
 @media (max-width: 1279px) { .spiral__stage { --spiral-k: .84; } }
@@ -455,6 +464,22 @@ body.shop { overflow-x: hidden; }
   font-family: var(--f-mono); font-variation-settings: 'wght' 500;
   font-size: 10px; letter-spacing: .12em;
   text-transform: uppercase; color: var(--n-500);
+}
+/* 3 Nov: real product mockups. Every card source is pre-cropped to 4:5, so
+   `cover` is a no-op on ratio and only guards against a future image that
+   isn't. The slot clips, and the image is the only thing that moves on
+   hover -- transform, not width, so the grid cannot reflow. */
+.shop-card__slot { overflow: hidden; }
+.shop-card__slot img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  transition: transform .5s cubic-bezier(.23,1,.32,1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .shop-card:hover .shop-card__slot img { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-card__slot img { transition-duration: .01ms; }
+  .shop-card:hover .shop-card__slot img { transform: none; }
 }
 /* FRONT/BACK SWAP, OPACITY ONLY. Both layers always present, same size --
    the swap is a pure crossfade and cannot shift the card's geometry. */
@@ -1350,3 +1375,37 @@ main.shop-dark { background: var(--d-0); color: var(--n-50); }
     transform: none;
   }
 }
+
+/* ---- 3 Nov: real imagery in the remaining slot shapes ------------------
+   Every one of these was a grey box with a caption. They all clip and all
+   cover, so a source of any ratio fills its shape without letterboxing. */
+.shop-tile__slot,
+.shop-editorial-item__slot,
+.shop-category-hero__image { overflow: hidden; }
+.shop-tile__slot img,
+.shop-editorial-item__slot img,
+.shop-category-hero__image img,
+.shop-product__main img,
+.shop-product__thumb img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+.shop-product__main { overflow: hidden; }
+.shop-product__thumb { overflow: hidden; padding: 0; }
+.shop-editorial-item__slot img {
+  transition: transform .5s cubic-bezier(.23,1,.32,1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .shop-editorial-item:hover .shop-editorial-item__slot img { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-editorial-item__slot img { transition-duration: .01ms; }
+  .shop-editorial-item:hover .shop-editorial-item__slot img { transform: none; }
+}
+/* the brand line above the product name */
+.shop-product__brand { margin: 0 0 6px; }
+.shop-product__verse {
+  margin: -4px 0 18px;
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: .14em;
+  text-transform: uppercase; opacity: .7;
+}
+.shop-cta[disabled] { opacity: .55; cursor: not-allowed; }
