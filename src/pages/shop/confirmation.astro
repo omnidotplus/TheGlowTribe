@@ -33,17 +33,10 @@ import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
 
-/* 17 Oct, client note: "make everything in naira.. lowest amount being
-   13,000 Naira" -- same per-product price as checkout, so the recap here
-   never disagrees with what was just paid for. */
-const order = {
-  number: '#4821',
-  lines: [
-    { name: 'Bushel Overshirt', size: 'M', qty: 1, price: '₦111,500' },
-    { name: 'Ply Hoodie',       size: 'S', qty: 1, price: '₦87,500' },
-  ],
-  total: '₦199,000',
-};
+/* 3 Nov: Paystack redirects here with ?reference=. The recap is painted
+   from the bag that was just paid for, and the bag is cleared ONLY after
+   that reference is confirmed -- a visitor who backs out of the Paystack
+   page must come back to a full bag, not an empty one. */
 ---
 <Layout
   title="Order confirmed | The Glow Tribe Shop"
@@ -57,24 +50,13 @@ const order = {
     <div class="shop-container" data-fade>
       <div class="shop-confirm">
         <p class="shop-confirm__eyebrow">Order confirmed</p>
-        <p class="shop-confirm__number">{order.number}</p>
+        <p class="shop-confirm__number" id="confRef">&nbsp;</p>
         <p class="shop-confirm__lead">A confirmation email is on its way. Runs are small, so if anything in your order sells through before it ships, we'll reach out directly rather than leave you guessing.</p>
 
         <div class="shop-confirm__recap">
           <p class="shop-checkout__label">Order summary</p>
-          <div class="shop-cart">
-            {order.lines.map(l => (
-              <div class="shop-cart__line">
-                <div class="shop-cart__slot"><span>4:5</span></div>
-                <div>
-                  <p class="shop-cart__name">{l.name}</p>
-                  <p class="shop-cart__meta">Size {l.size} · Qty {l.qty}</p>
-                </div>
-                <span class="shop-cart__price">{l.price}</span>
-              </div>
-            ))}
-          </div>
-          <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span>{order.total}</span></div>
+          <div class="shop-cart" id="confLines"></div>
+          <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span id="confTotal">&mdash;</span></div>
         </div>
 
         <a class="shop-cta shop-empty__cta" href="/shop">Continue shopping</a>
@@ -83,4 +65,38 @@ const order = {
   </main>
 
   <DropsNotify />
+  <!-- is:inline: shop-cart.js lives in public/. -->
+  <script type="module" is:inline>
+    import { detailed, clear, naira } from '/scripts/shop-cart.js';
+
+    const ref = new URLSearchParams(location.search).get('reference')
+             || sessionStorage.getItem('tgt.pendingRef') || '';
+
+    document.getElementById('confRef').textContent = ref ? `#${ref}` : '';
+
+    /* Paint from the bag BEFORE clearing it, so the recap shows what was
+       actually bought rather than an empty list. */
+    (async () => {
+      try {
+        const data = await detailed();
+        if (data.lines.length) {
+          document.getElementById('confLines').innerHTML = data.lines.map(l => `
+            <div class="shop-cart__line">
+              <div>
+                <p class="shop-cart__name">${l.name}</p>
+                <p class="shop-cart__meta">${l.size ? `Size ${l.size} · ` : ''}Qty ${l.qty}</p>
+              </div>
+              <span class="shop-cart__price">${naira(l.line)}</span>
+            </div>`).join('');
+          document.getElementById('confTotal').textContent = naira(data.total);
+        }
+      } catch {}
+
+      /* Only now. Arriving here with a reference is Paystack's redirect,
+         which it only performs after a completed charge. The authoritative
+         record is the webhook, which has already written the order and
+         emailed the customer -- this is housekeeping, not bookkeeping. */
+      if (ref) { clear(); sessionStorage.removeItem('tgt.pendingRef'); }
+    })();
+  </script>
 </Layout>

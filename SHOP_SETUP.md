@@ -4,142 +4,195 @@ The shop is built so that **the client adds, edits and removes products in
 Wix**, never in this repo. This is what has to happen once to switch it on.
 
 Right now the site builds from a local fallback list of the seven pieces in
-`glowtribe_merch/`. Nothing breaks while Wix is unconnected — the shop just
-shows that list and every buy button reads "Checkout opening soon".
+`glowtribe_merch/`. Nothing breaks while Wix is unconnected — the shop shows
+that list, the bag and the cart work, and checkout says it isn't connected
+yet rather than failing silently.
 
 ---
 
 ## Wix and Paystack are not alternatives
 
-They are two layers of the same thing, and the original architecture note in
-`checkout.astro` had it right: *"the Wix-hosted payment handoff … once
-Paystack clears the charge."*
+They are two different jobs, and in this build they never touch each other's.
 
-| Layer | What it does | Cost |
+| Layer | Job | Cost |
 |---|---|---|
-| **Wix Headless** | The catalogue, the CMS, the cart, the checkout page. The thing the client logs into to add a t-shirt. | **Free.** No API fees, no developer tier. |
-| **Wix Premium** | The right to accept money at all. Required before *any* payment provider can be connected. | From **~$29/mo**. |
-| **Paystack** | The gateway that actually clears the Naira. An official Wix payment provider in Nigeria. Connected inside the Wix dashboard — this codebase never sees a key. | **1.5%** per transaction. |
+| **Wix Headless** | The catalogue. Where the client adds, edits and removes products. | **Free.** |
+| **Paystack** | The money. Card, transfer, USSD, Verve. | **1.5%** per transaction. |
+| **Apps Script** | The backend a static site doesn't have. Decides the amount, verifies the charge. | **Free.** |
 
-So Paystack is not a competitor to Wix here; it is what makes Wix able to
-charge in NGN at all.
+**No Wix Premium.** Premium is what Wix charges to run *its own* checkout.
+This shop doesn't use it — the bag is on this site and the payment is
+Paystack's, so Wix's payment plan never enters into it. Wix is a CMS here,
+nothing more.
 
-**It is also not optional.** Wix's own gateway, Wix Payments, is not
-available in Nigeria. A Nigerian Wix store has exactly four providers to
-choose from — PayPal, **Paystack**, DPO Group and SeerBit — and one of them
-must be connected before a single order can be paid for. Paystack is the
-one that takes local cards, Verve, USSD and bank transfer.
-
-Neither layer is skippable: the free Wix plan cannot accept payment at all,
-and Premium alone still cannot until a provider is connected.
-
-Reading the catalogue is free. Clearing a card is not. The shop can go live
-as a browsable showroom today and start taking money the day Premium is on.
+(Worth knowing: Wix Payments doesn't operate in Nigeria anyway. Even on
+Premium you'd be connecting Paystack, DPO, SeerBit or PayPal. So the only
+thing Premium would buy is Wix's cart — which we've replaced.)
 
 ---
 
-## 1. Install the SDK
+## WHAT YOU NEED TO GET
 
-**Done.** `@wix/sdk` and `@wix/stores` are in `package.json`, and
-`src/data/wix.ts` is written against their actual installed type
-definitions — the V3 catalogue (`productsV3.searchProducts`), not the V1
-`products.queryProducts` that most tutorials still show.
+Two accounts. Both free to open.
 
-## 2. Create the Wix project
+### Paystack — 15 minutes
 
-1. Sign in at [manage.wix.com](https://manage.wix.com) and create a
-   **Headless** project.
-2. Add the **Stores** app to it.
-3. In **Settings → Headless settings**, create an **OAuth app** with
-   *Visitor* permissions and copy the **Client ID**.
+1. **Create an account** at [paystack.com](https://paystack.com) and verify
+   your business (CAC document + bank account). Verification is what lets
+   payouts reach you — you can test before it completes, but not get paid.
+2. **Settings → API Keys & Webhooks**, copy the **Secret Key**.
+   - `sk_test_…` while we're testing
+   - `sk_live_…` when you go live
+   - The **Public Key is not needed** — the secret key lives on the server
+     and the browser never gets a key at all.
+3. **Set the webhook URL** on that same page to the Apps Script `/exec` URL
+   from step 3 below, with `?signature=` on the end.
 
-## 3. Add the Client ID
+**Send me the TEST secret key only.** I'll prove a full transaction end to
+end with Paystack's test card. Don't send me a live key — swap that in
+yourself at the end.
 
-Create `site/.env` (it is gitignored — never commit it):
+### Wix — 20 minutes
+
+1. **Create a Headless project** at
+   [manage.wix.com](https://manage.wix.com) and add the **Stores** app.
+2. **Settings → Headless settings → OAuth apps.** Create one:
+   - **Client ID** → goes in `.env` as `WIX_CLIENT_ID`. Safe to share.
+   - **Client Secret** → only needed for writing orders back to Wix. Keep
+     it; don't paste it into chat.
+3. **Store settings → currency → NGN.** Prices come back in dollars
+   otherwise.
+4. **Add the seven products** (table below). Two fields matter beyond the
+   obvious:
+   - **Brand** — exactly `The Glow Tribe` or `Omnidot`. This is what sets
+     the price on this site.
+   - **Slug** — match the slugs in the table, so links land correctly.
+
+### What I need from you
+
+| | |
+|---|---|
+| Paystack **test** secret key | to prove a real transaction completes |
+| Wix **client ID** | to switch the catalogue over from the fallback list |
+| Where the site is deployed | Netlify / Vercel / something else — for the rebuild hook |
+
+Nothing else. I don't need your live key, your Wix password, or your bank
+details, and I won't ask for them.
+
+---
+
+## 1. The SDK
+
+**Done.** `@wix/sdk` and `@wix/stores` are in `package.json`, written
+against their real type definitions — the V3 catalogue
+(`productsV3.searchProducts`), not the V1 API most tutorials still show.
+
+## 2. Deploy the payment endpoint
+
+`paystack-script.gs` is the backend. It is the reason a customer cannot
+change what they are charged.
+
+1. Open the Google Sheet that already holds registrations →
+   **Extensions → Apps Script**.
+2. Add a new file, paste in `paystack-script.gs`.
+3. **Project Settings → Script Properties**, add:
+
+   | Property | Value |
+   |---|---|
+   | `PAYSTACK_SECRET_KEY` | `sk_test_…` then `sk_live_…` |
+   | `SITE_URL` | `https://theglowtribe.com` |
+   | `WIX_CLIENT_ID` | *(optional — for writing orders back)* |
+   | `WIX_CLIENT_SECRET` | *(optional — same)* |
+
+4. **Deploy → New deployment → Web app.**
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+
+   That second setting is the trap `REGISTRATION_SETUP.md` already warns
+   about — "Anyone with Google account" silently fails for logged-out
+   visitors.
+5. Copy the `/exec` URL into `site/.env`:
+
+   ```
+   PUBLIC_PAY_ENDPOINT=https://script.google.com/macros/s/…/exec
+   ```
+
+6. Paste the same URL (plus `?signature=`) into Paystack's webhook field.
+
+## 3. The Wix client ID
+
+`site/.env` — gitignored, never committed:
 
 ```
 WIX_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+PUBLIC_PAY_ENDPOINT=https://script.google.com/macros/s/…/exec
 ```
 
-Add the same variable to the host's environment settings so production
-builds can read it.
+Add both to the host's environment settings too, or production builds
+won't see them.
 
-## 4. Set the Brand on every product
+## 4. The products
 
-**This is the part that must be exact.** Brand is what sets the price on
-this site, and it is read from Wix's own **Brand** field on the product —
-not from collections, so there is no name-matching to get wrong and no
-product that can fall between two collections.
+| Product | Brand | Slug | Price |
+|---|---|---|---|
+| Not Hidden | The Glow Tribe | `not-hidden` | ₦25,000 |
+| Created for Good Works | The Glow Tribe | `created-for-good-works` | ₦25,000 |
+| Lights Camera Shine | The Glow Tribe | `lights-camera-shine` | ₦25,000 |
+| Not Of This World | Omnidot | `not-of-this-world` | ₦20,000 |
+| King of Kings | Omnidot | `king-of-kings` | ₦20,000 |
+| One God One Majesty | Omnidot | `one-god-one-majesty` | ₦20,000 |
+| Omnidot Hoodie | Omnidot | `omnidot-hoodie` | ₦20,000 |
 
-In Wix → Store Products → (product) → **Brand**, use exactly:
+Images are web-ready in `site/public/img/shop/`.
 
-- **The Glow Tribe** → ₦25,000
-- **Omnidot** → ₦20,000
+## 5. Wire the rebuild
 
-A product with no recognised brand still appears — filed under Omnidot and
-named in the build log — but it will be priced wrong, so it is worth getting
-right. (`The Glow Tribe`, `Glow Tribe`, `GlowTribe` and `TGT` are all
-accepted; anything else is not.)
-
-Note that once Wix is the source, **Wix's own price wins** — the flat brand
-rule is only the fallback for a product whose price Wix cannot give us.
-
-## 5. Add the products
-
-Seed it with the seven in `src/data/merch.ts` (`FALLBACK_PRODUCTS`). Images
-are already web-ready in `site/public/img/shop/`.
-
-| Product | Brand | Price |
-|---|---|---|
-| Not Hidden | The Glow Tribe | ₦25,000 |
-| Created for Good Works | The Glow Tribe | ₦25,000 |
-| Lights Camera Shine | The Glow Tribe | ₦25,000 |
-| Not Of This World | Omnidot | ₦20,000 |
-| King of Kings | Omnidot | ₦20,000 |
-| One God One Majesty | Omnidot | ₦20,000 |
-| Omnidot Hoodie | Omnidot | ₦20,000 |
-
-Set the **product slug** in Wix to match the slug in `merch.ts`
-(`not-hidden`, `created-for-good-works`, …) so the deep links from this site
-land on the right Wix product page.
-
-Set the currency to **NGN** in Wix → Settings → Store settings, or prices
-will come back in dollars.
-
-## 6. Connect Paystack, then paste the checkout URL
-
-**Paystack** (Wix dashboard → *Accept Payments* → *See More Payment
-Options* → *Connect* next to Paystack). Paste the Public and Secret keys
-from Paystack → *Settings → API Keys & Webhooks*. Two things to watch:
-
-- The site must already be on a **Premium plan** — Wix will not let you
-  connect any provider otherwise.
-- The **Wix currency and the Paystack currency must match (NGN)**, or
-  transactions are declined. Set it in Wix → *Settings → Store settings*.
-- Your Paystack account must be **verified** before payouts land.
-
-Then, in `src/data/merch.ts`:
-
-```ts
-export const WIX_CHECKOUT_BASE = 'https://your-wix-site.com';
-```
-
-Buy buttons go live the moment this is non-empty. Products that arrive from
-Wix carry their own product URL, so they become buyable even before this is
-filled in.
-
-## 7. Wire the rebuild
-
-The catalogue is fetched **at build time**, so the site is fully static and
-fast — the trade is that a change in Wix shows up after a rebuild.
+The catalogue is read **at build time**, so a Wix edit appears after a
+rebuild.
 
 1. Get a deploy hook URL from the host (Netlify: *Build & deploy → Build
    hooks*; Vercel: *Settings → Git → Deploy Hooks*).
-2. In Wix → Settings → Webhooks, point *Product Created / Updated / Deleted*
-   at it.
+2. Wix → *Settings → Webhooks* → point *Product Created / Updated /
+   Deleted* at it.
 
-Then: client edits a product in Wix → site rebuilds → live in about a
-minute. No code, no deploy, no developer.
+Client edits a product → site rebuilds → live in about a minute.
+
+---
+
+## How a sale actually flows
+
+```
+customer           this site              Apps Script          Paystack
+   │                   │                       │                  │
+   ├─ add to bag ─────▶│ localStorage           │                  │
+   │                   │ (slugs + sizes only)   │                  │
+   ├─ checkout ───────▶├── slugs + qty ────────▶│                  │
+   │                   │                       ├─ reads prices.json
+   │                   │                       ├─ totals it ITSELF │
+   │                   │                       ├─ initialize ─────▶│
+   │◀────────────────────── authorization_url ─┤                  │
+   ├─ pays ───────────────────────────────────────────────────────▶│
+   │                                           │◀─ webhook ────────┤
+   │                                           ├─ verify ─────────▶│
+   │                                           ├─ write to Sheet
+   │                                           ├─ email customer
+   │                                           └─ create order in Wix*
+   │◀─ redirect to /shop/confirmation
+```
+
+\* best effort. Admin writes need the Wix client secret, and whether a
+free headless project may create orders is **not documented either way**.
+If it fails, the payment has already succeeded and the order is already in
+the Sheet — only the Wix-side record is missing. Money first, bookkeeping
+second.
+
+### Why there is an endpoint and not a Paystack popup
+
+Paystack's popup takes its amount from the page. Anyone with devtools can
+change ₦25,000 to ₦100 before it opens, and without a secret key you cannot
+verify afterwards what was really paid. So the browser here sends **slugs
+and quantities, never a price**, and the endpoint re-reads
+`/shop/prices.json` and totals the order itself.
 
 ---
 

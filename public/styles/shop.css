@@ -1409,3 +1409,106 @@ main.shop-dark { background: var(--d-0); color: var(--n-50); }
   text-transform: uppercase; opacity: .7;
 }
 .shop-cta[disabled] { opacity: .55; cursor: not-allowed; }
+
+/* ============ THE BAG — 3 Nov =========================================
+   The cart holds things now, so it needs rows. Paper ground, the same
+   calm register checkout uses: this is a task, not a browse. ========== */
+.shop-bag__h { margin: 0 0 28px; }
+.shop-bag__dropped {
+  margin: 0 0 20px; padding: 12px 14px;
+  background: var(--n-100); color: var(--n-900);
+  font-size: 13px; line-height: 1.5;
+  border-left: 2px solid var(--ember-600);
+}
+.shop-bag__lines { list-style: none; margin: 0 0 28px; padding: 0; }
+.shop-bag__line {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center; gap: clamp(12px, 2.4vw, 28px);
+  padding: 18px 0;
+  border-top: 1px solid var(--n-300);
+  color: var(--n-900);
+}
+.shop-bag__line:last-child { border-bottom: 1px solid var(--n-300); }
+.shop-bag__info { display: grid; gap: 3px; min-width: 0; }
+.shop-bag__name { font-weight: 700; font-size: 15px; }
+.shop-bag__size, .shop-bag__unit {
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--n-700);
+}
+/* the stepper. A real 38px hit area on each control: these are the
+   smallest targets in the whole shop and they sit next to each other. */
+.shop-bag__qty {
+  display: flex; align-items: center; gap: 2px;
+  border: 1px solid var(--n-300);
+}
+.shop-bag__qty button {
+  width: 34px; height: 36px; padding: 0; border: 0; cursor: pointer;
+  background: none; color: var(--n-900); font: inherit; font-size: 15px;
+  transition: background-color .15s ease;
+}
+.shop-bag__qty span {
+  min-width: 26px; text-align: center;
+  font-family: var(--f-mono); font-size: 12px;
+}
+.shop-bag__line-total { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.shop-bag__remove {
+  padding: 4px 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--n-700);
+  border-bottom: 1px solid currentColor;
+  transition: color .15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shop-bag__qty button:hover { background: var(--n-100); }
+  .shop-bag__remove:hover { color: var(--n-900); }
+}
+.shop-bag__qty button:active { transform: scale(.94); }
+.shop-bag__foot { max-width: 420px; margin-left: auto; }
+.shop-bag__total {
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-weight: 700; font-size: 18px; color: var(--n-900);
+  padding-bottom: 10px;
+}
+.shop-bag__note {
+  margin: 0 0 18px; font-size: 12px; color: var(--n-700);
+}
+.shop-bag__cta { width: 100%; text-align: center; }
+.shop-bag__back {
+  display: block; margin-top: 14px; text-align: center;
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--n-700);
+}
+@media (max-width: 560px) {
+  /* four columns do not fit a phone: the price and the stepper share a
+     row under the name rather than each getting 60px and wrapping. */
+  .shop-bag__line {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: 'info total' 'qty remove';
+    row-gap: 14px;
+  }
+  .shop-bag__info { grid-area: info; }
+  .shop-bag__line-total { grid-area: total; text-align: right; }
+  .shop-bag__qty { grid-area: qty; justify-self: start; }
+  .shop-bag__remove { grid-area: remove; justify-self: end; }
+  .shop-bag__foot { max-width: none; }
+}
+
+/* the add-to-bag receipt on a product page */
+.shop-product__added {
+  margin: 10px 0 0;
+  font-family: var(--f-mono); font-size: 10px; letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.shop-product__added a { color: inherit; border-bottom: 1px solid currentColor; }
+
+/* checkout: a failed hand-off has to say so where the button is */
+.shop-checkout__error {
+  margin: 10px 0 0; padding: 10px 12px;
+  background: var(--n-900); color: var(--n-50);
+  font-size: 12px; line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-bag__qty button, .shop-bag__remove { transition-duration: .01ms; }
+  .shop-bag__qty button:active { transform: none; }
+}

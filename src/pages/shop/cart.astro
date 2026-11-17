@@ -1,15 +1,21 @@
 ---
-/* CART — empty state. 16 Oct, client note: "i need a layout for [empty]
-   cart". Paper ground, same calm/form register as checkout -- an empty
-   cart is the same kind of low-stimulus moment, not a browsing one. No
-   footer (client note). */
+/* CART — 16 Oct, client note: "i need a layout for [empty] cart". Paper
+   ground, same calm/form register as checkout -- an empty cart is the same
+   kind of low-stimulus moment, not a browsing one. No footer (client note).
+
+   3 Nov: it holds things now. The empty state is still the first thing in
+   the markup and the only thing rendered on the server, because an empty
+   bag is the honest default for a static page -- the lines are filled in
+   from localStorage on load. A visitor with no bag sees no flicker; a
+   visitor with one sees it a frame later. The other way round (render rows
+   then blank them) is the version that looks broken. */
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
 ---
 <Layout
-  title="Your cart | The Glow Tribe Shop"
-  description="Your cart."
+  title="Your bag | The Glow Tribe Shop"
+  description="Your bag."
   pageStylesHref="/styles/shop.css"
   bodyClass="shop"
 >
@@ -17,16 +23,98 @@ import DropsNotify from '../../components/DropsNotify.astro';
 
   <main class="shop-paper shop-sub__top">
     <div class="shop-container" data-fade>
-      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / Cart</p>
+      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / Bag</p>
 
-      <div class="shop-empty">
-        <p class="shop-empty__eyebrow">Cart</p>
+      <div class="shop-empty" id="bagEmpty">
+        <p class="shop-empty__eyebrow">Bag</p>
         <h1 class="shop__h2" style="color: var(--n-900)">Nothing in here yet.</h1>
         <p class="shop__lead" style="color: var(--n-900); opacity: .72; margin-bottom: 28px">Pieces made by the tribe, sold by the tribe — add something to get started.</p>
-        <a class="shop-cta shop-empty__cta" href="/shop">Continue shopping</a>
+        <a class="shop-cta shop-empty__cta" href="/shop/all">Continue shopping</a>
+      </div>
+
+      <div class="shop-bag" id="bagFull" hidden>
+        <h1 class="shop__h2 shop-bag__h" style="color: var(--n-900)">Your bag.</h1>
+
+        <!-- A line the client deleted in Wix since this bag was filled is
+             removed rather than silently repriced, and said out loud. A bag
+             that quietly shrinks is worse than one that explains itself. -->
+        <p class="shop-bag__dropped" id="bagDropped" role="status" hidden></p>
+
+        <ul class="shop-bag__lines" id="bagLines"></ul>
+
+        <div class="shop-bag__foot">
+          <div class="shop-bag__total">
+            <span>Total</span>
+            <span id="bagTotal">—</span>
+          </div>
+          <p class="shop-bag__note">Shipping is worked out at checkout.</p>
+          <a class="shop-cta shop-bag__cta" href="/shop/checkout">Checkout</a>
+          <a class="shop-bag__back" href="/shop/all">Keep shopping</a>
+        </div>
       </div>
     </div>
   </main>
 
   <DropsNotify />
+
+  <!-- is:inline: shop-cart.js lives in public/, so Astro must not try to
+       resolve it as a build-time import. -->
+  <script type="module" is:inline>
+    import { detailed, setQty, naira } from '/scripts/shop-cart.js';
+
+    const empty   = document.getElementById('bagEmpty');
+    const full    = document.getElementById('bagFull');
+    const list    = document.getElementById('bagLines');
+    const totalEl = document.getElementById('bagTotal');
+    const dropped = document.getElementById('bagDropped');
+
+    async function render() {
+      let data;
+      try { data = await detailed(); }
+      catch { return; }   /* prices.json unreachable: leave the empty state */
+
+      const has = data.lines.length > 0;
+      empty.hidden = has;
+      full.hidden  = !has;
+      if (!has) return;
+
+      if (data.dropped.length) {
+        dropped.hidden = false;
+        dropped.textContent =
+          `${data.dropped.length} item${data.dropped.length > 1 ? 's are' : ' is'} no longer available and ${data.dropped.length > 1 ? 'have' : 'has'} been removed.`;
+      }
+
+      list.innerHTML = data.lines.map(l => `
+        <li class="shop-bag__line" data-slug="${l.slug}" data-size="${l.size}">
+          <div class="shop-bag__info">
+            <span class="shop-bag__name">${l.name}</span>
+            ${l.size ? `<span class="shop-bag__size">Size ${l.size}</span>` : ''}
+            <span class="shop-bag__unit">${naira(l.amount)} each</span>
+          </div>
+          <div class="shop-bag__qty">
+            <button type="button" data-step="-1" aria-label="One fewer ${l.name}">&minus;</button>
+            <span aria-live="polite">${l.qty}</span>
+            <button type="button" data-step="1" aria-label="One more ${l.name}">+</button>
+          </div>
+          <span class="shop-bag__line-total">${naira(l.line)}</span>
+          <button type="button" class="shop-bag__remove" data-remove aria-label="Remove ${l.name}">Remove</button>
+        </li>`).join('');
+
+      totalEl.textContent = naira(data.total);
+    }
+
+    list.addEventListener('click', e => {
+      const li = e.target.closest('.shop-bag__line');
+      if (!li) return;
+      const { slug, size } = li.dataset;
+      const now = Number(li.querySelector('.shop-bag__qty span').textContent);
+
+      if (e.target.closest('[data-remove]')) setQty(slug, size, 0);
+      else if (e.target.dataset.step) setQty(slug, size, now + Number(e.target.dataset.step));
+      else return;
+      render();
+    });
+
+    render();
+  </script>
 </Layout>

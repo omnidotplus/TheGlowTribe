@@ -27,14 +27,11 @@ import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
 
-/* 17 Oct, client note: "make everything in naira.. lowest amount being
-   13,000 Naira" -- same per-product price as shop.astro/all.astro. */
-const lines = [
-  { name: 'Bushel Overshirt', size: 'M', qty: 1, price: '₦111,500' },
-  { name: 'Ply Hoodie',       size: 'S', qty: 1, price: '₦87,500' },
-];
-
-const countries = ['United Kingdom', 'Nigeria', 'United States', 'Ireland', 'Canada', 'Germany', 'France'];
+/* 3 Nov: the recap is rendered from the real bag on load, not from two
+   hard-coded line items. Nigeria first and selected: the shop prices in
+   Naira and ships from Warri, so defaulting to the United Kingdom was a
+   leftover from the GBP placeholder build. */
+const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canada'];
 ---
 <Layout
   title="Checkout | The Glow Tribe Shop"
@@ -49,7 +46,8 @@ const countries = ['United Kingdom', 'Nigeria', 'United States', 'Ireland', 'Can
       <p class="shop-breadcrumb"><a href="/shop">Shop</a> / Checkout</p>
       <h1 class="shop__h2" style="color: var(--n-900)">Your order.</h1>
 
-      <form class="shop-checkout" id="checkout-form">
+      <form class="shop-checkout" id="checkout-form"
+            data-endpoint={import.meta.env.PUBLIC_PAY_ENDPOINT || ""}>
         <div class="shop-checkout__main">
 
           <section class="shop-checkout__section">
@@ -82,43 +80,33 @@ const countries = ['United Kingdom', 'Nigeria', 'United States', 'Ireland', 'Can
                 <input id="city" name="city" type="text" required autocomplete="address-level2">
               </div>
               <div class="shop-field">
-                <label for="postcode">Postcode</label>
-                <input id="postcode" name="postcode" type="text" required autocomplete="postal-code">
+                <label for="phone">Phone</label>
+                <input id="phone" name="phone" type="tel" required autocomplete="tel"
+                       inputmode="tel" placeholder="080…">
               </div>
               <div class="shop-field shop-field--full">
                 <label for="country">Country</label>
                 <select id="country" name="country" required autocomplete="country-name">
-                  <option value="" selected disabled>Select country</option>
-                  {countries.map(c => <option>{c}</option>)}
+                  {countries.map((c, i) => <option selected={i === 0}>{c}</option>)}
                 </select>
               </div>
             </div>
           </section>
 
           <section class="shop-checkout__section">
-            <p class="shop-checkout__label">Order · {lines.length} items</p>
-            <div class="shop-cart">
-              {lines.map(l => (
-                <div class="shop-cart__line">
-                  <div class="shop-cart__slot"><span>4:5</span></div>
-                  <div>
-                    <p class="shop-cart__name">{l.name}</p>
-                    <p class="shop-cart__meta">Size {l.size} · Qty {l.qty}</p>
-                  </div>
-                  <span class="shop-cart__price">{l.price}</span>
-                </div>
-              ))}
-            </div>
+            <p class="shop-checkout__label" id="orderLabel">Order</p>
+            <div class="shop-cart" id="orderLines"></div>
           </section>
 
         </div>
 
         <div class="shop-summary">
-          <div class="shop-summary__row"><span>Subtotal</span><span>₦199,000</span></div>
-          <div class="shop-summary__row"><span>Shipping</span><span>Calculated next</span></div>
-          <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span>₦199,000</span></div>
-          <button type="submit" class="shop-cta" id="checkout-submit">Continue to payment</button>
-          <p class="shop-checkout__note">You'll complete payment securely with our payment partner. We never see or store your card details.</p>
+          <div class="shop-summary__row"><span>Subtotal</span><span id="sumSubtotal">—</span></div>
+          <div class="shop-summary__row"><span>Shipping</span><span>Arranged after checkout</span></div>
+          <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span id="sumTotal">—</span></div>
+          <button type="submit" class="shop-cta" id="checkout-submit">Pay with Paystack</button>
+          <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
+          <p class="shop-checkout__note">Payment is completed on Paystack — card, transfer or USSD. We never see or store your card details.</p>
         </div>
       </form>
     </div>
@@ -128,20 +116,100 @@ const countries = ['United Kingdom', 'Nigeria', 'United States', 'Ireland', 'Can
 
   <!-- 17 Oct: native validation gates the hand-off (required fields,
        type=email) -- invalid fields get the browser's own focus+message,
-       nothing custom to maintain. A valid submit shows the redirect state
-       real Wix handoffs show, then lands on the confirmation page, which
-       is what Wix would redirect back to once payment clears. -->
-  <script is:inline>
-    (() => {
-      const form = document.getElementById('checkout-form');
-      const submit = document.getElementById('checkout-submit');
-      form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        submit.disabled = true;
-        submit.dataset.state = 'redirecting';
-        submit.textContent = 'Redirecting to payment…';
-        setTimeout(() => { window.location.href = '/shop/confirmation'; }, 700);
-      });
-    })();
+       nothing custom to maintain.
+
+       3 Nov: the hand-off is real now. The browser posts SLUGS AND
+       QUANTITIES; it does not post a price, and the endpoint does not read
+       one from the request -- it re-reads /shop/prices.json server-side and
+       totals the order itself. That is the whole reason there is an
+       endpoint rather than a Paystack popup: a popup takes its amount from
+       the page, and anyone with devtools can edit the page.
+
+       is:inline: shop-cart.js lives in public/. -->
+  <script type="module" is:inline>
+    import { detailed, read, naira } from '/scripts/shop-cart.js';
+
+    const form   = document.getElementById('checkout-form');
+    const submit = document.getElementById('checkout-submit');
+    const errEl  = document.getElementById('checkoutError');
+    const ENDPOINT = form.dataset.endpoint || '';   /* set at build from PUBLIC_PAY_ENDPOINT */
+
+    /* ---- the recap ---- */
+    async function paint() {
+      let data;
+      try { data = await detailed(); } catch { return; }
+
+      if (!data.lines.length) {
+        location.replace('/shop/cart');
+        return;
+      }
+
+      document.getElementById('orderLabel').textContent =
+        `Order · ${data.lines.reduce((n, l) => n + l.qty, 0)} item${data.lines.length > 1 ? 's' : ''}`;
+
+      document.getElementById('orderLines').innerHTML = data.lines.map(l => `
+        <div class="shop-cart__line">
+          <div>
+            <p class="shop-cart__name">${l.name}</p>
+            <p class="shop-cart__meta">${l.size ? `Size ${l.size} · ` : ''}Qty ${l.qty}</p>
+          </div>
+          <span class="shop-cart__price">${naira(l.line)}</span>
+        </div>`).join('');
+
+      document.getElementById('sumSubtotal').textContent = naira(data.total);
+      document.getElementById('sumTotal').textContent    = naira(data.total);
+    }
+
+    /* ---- the hand-off ---- */
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      errEl.hidden = true;
+
+      if (!ENDPOINT) {
+        errEl.hidden = false;
+        errEl.textContent = 'Checkout is not connected yet. Please try again shortly.';
+        return;
+      }
+
+      submit.disabled = true;
+      submit.dataset.state = 'redirecting';
+      submit.textContent = 'Taking you to Paystack…';
+
+      const f = Object.fromEntries(new FormData(form));
+      const address = [f.address1, f.address2, f.city, f.country]
+        .filter(Boolean).join(', ');
+
+      try {
+        /* text/plain on purpose: an Apps Script web app does not answer a
+           CORS preflight, so application/json would be blocked before it
+           ever arrived. Same convention as the registration form. */
+        const res = await fetch(ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            items: read(),
+            customer: { name: f.name, email: f.email, phone: f.phone },
+            address,
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'could not start the payment');
+
+        /* The bag is NOT cleared here. It is cleared on the confirmation
+           page, and only after Paystack says the reference succeeded --
+           otherwise anyone who backs out of the payment page loses the
+           order they were about to pay for. */
+        sessionStorage.setItem('tgt.pendingRef', data.reference);
+        location.href = data.authorization_url;
+      } catch (err) {
+        submit.disabled = false;
+        delete submit.dataset.state;
+        submit.textContent = 'Pay with Paystack';
+        errEl.hidden = false;
+        errEl.textContent = String(err.message || err);
+      }
+    });
+
+    paint();
   </script>
 </Layout>

@@ -12,7 +12,7 @@ import Layout from '../../../layouts/Layout.astro';
 import Nav from '../../../components/Nav.astro';
 import DropsNotify from '../../../components/DropsNotify.astro';
 import {
-  loadProducts, formatPrice, imageSrc, BRAND_LABEL, checkoutUrl, canBuy,
+  loadProducts, formatPrice, imageSrc, BRAND_LABEL,
 } from '../../../data/merch';
 
 export async function getStaticPaths() {
@@ -71,18 +71,14 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
             ))}
           </ul>
 
-          <!-- THE HANDOFF. Wix owns the cart, the payment and the order;
-               this site never touches a card detail. Until the Wix site URL
-               is pasted into merch.ts the button is disabled rather than
-               linking nowhere -- a buy button that silently fails is worse
-               than one that says it isn't open. -->
-          {canBuy(p) ? (
-            <a class="shop-cta" href={checkoutUrl(p)} target="_blank" rel="noopener noreferrer">
-              Add to bag
-            </a>
-          ) : (
-            <button type="button" class="shop-cta" disabled>Checkout opening soon</button>
-          )}
+          <!-- ADD TO BAG. The bag is this site's, and the payment is
+               Paystack's -- Wix is the catalogue, never the till, which is
+               what keeps the whole shop off a monthly plan. Disabled until
+               a size is chosen, because an order with no size is a phone
+               call to the customer later. -->
+          <button type="button" class="shop-cta" id="addToBag"
+                  data-slug={p.slug} data-name={p.name} disabled>Select a size</button>
+          <p class="shop-product__added" id="bagMsg" role="status" hidden></p>
 
           <!-- 17 Oct, client note: "look at the extra information and
                layout.. incorporate it" [reference image]. Fabric + fit
@@ -138,15 +134,40 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
        thumbnail buttons had aria-pressed/aria-current in the markup but
        nothing ever toggled them. Single-select, same is:inline convention
        as the filter pills on /shop/all. -->
+  <!-- is:inline: shop-cart.js lives in public/, so Astro must not try
+       to resolve it as a build-time import. -->
+  <script type="module" is:inline>
+    import { add, count } from '/scripts/shop-cart.js';
+
+    const cta = document.getElementById('addToBag');
+    const msg = document.getElementById('bagMsg');
+    let chosen = '';
+
+    const sizes = document.querySelectorAll('#size-list button');
+    sizes.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        sizes.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+        chosen = btn.textContent.trim();
+        cta.disabled = false;
+        cta.textContent = 'Add to bag';
+      });
+    });
+
+    cta.addEventListener('click', () => {
+      if (!chosen) return;
+      add(cta.dataset.slug, chosen);
+      /* The confirmation is a line of text, not a redirect: being thrown
+         into a cart after every add is how people stop at one item. */
+      msg.hidden = false;
+      msg.innerHTML = `Added &middot; <a href="/shop/cart">${count()} in your bag</a>`;
+      cta.textContent = 'Added';
+      setTimeout(() => { cta.textContent = 'Add to bag'; }, 1400);
+    });
+  </script>
+
   <script is:inline>
     (() => {
-      const sizes = document.querySelectorAll('#size-list button');
-      sizes.forEach(btn => {
-        btn.addEventListener('click', () => {
-          if (btn.disabled) return;
-          sizes.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-        });
-      });
 
       const thumbs = document.querySelectorAll('.shop-product__thumb');
       const main = document.getElementById('productMain');

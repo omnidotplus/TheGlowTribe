@@ -9,6 +9,10 @@ interface ImportMetaEnv {
       why it is safe to read during a static build. Unset locally -> the
       shop builds from FALLBACK_PRODUCTS in src/data/merch.ts. */
   readonly WIX_CLIENT_ID?: string;
+  /** Apps Script web app URL that starts a Paystack transaction. PUBLIC_
+      because the browser posts to it; it holds no secret of its own —
+      the Paystack secret key lives in the script's properties. */
+  readonly PUBLIC_PAY_ENDPOINT?: string;
 }
 
 interface ImportMeta {

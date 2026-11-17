@@ -98,12 +98,30 @@ const isCart = Astro.url.pathname === '/shop/cart';
       lives on Wix now, so there is no count to read from
       this side -- and a badge that cannot be true is worse than no badge. */}
   {isShop && (
-    <a class="tnav__bag" href="/shop/cart" aria-label="Bag" aria-current={isCart ? 'page' : undefined}>
+    <a class="tnav__bag" id="tnavBag" href="/shop/cart" aria-label="Bag" aria-current={isCart ? 'page' : undefined}>
       <svg viewBox="0 0 22 22" fill="none" aria-hidden="true">
         <path d="M4 7h14l-1.2 12H5.2L4 7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
         <path d="M8 7V5.4a3 3 0 0 1 6 0V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
       </svg>
+      <span class="tnav__bag-count" id="tnavBagCount" aria-hidden="true" hidden><span></span></span>
     </a>
+  )}
+  {isShop && (
+    <script type="module" is:inline>
+      import { count } from '/scripts/shop-cart.js';
+      const badge = document.getElementById('tnavBagCount');
+      const link  = document.getElementById('tnavBag');
+      const paint = () => {
+        const n = count();
+        badge.hidden = n === 0;
+        badge.firstElementChild.textContent = n > 9 ? '9+' : String(n);
+        link.setAttribute('aria-label', n ? `Bag, ${n} item${n > 1 ? 's' : ''}` : 'Bag');
+      };
+      addEventListener('bag:change', paint);
+      /* another tab emptied the bag */
+      addEventListener('storage', e => { if (e.key === 'tgt.bag.v1') paint(); });
+      paint();
+    </script>
   )}
   {!onShopAll && (
     <a class={`tnav__cta${ctaMuted ? ' tnav__cta--muted' : ''}`} href={ctaHref}>{isShop ? 'Shop all' : 'Register'}</a>
