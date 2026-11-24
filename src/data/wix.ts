@@ -48,6 +48,33 @@ const BRAND_BY_NAME: Record<string, Brand> = {
   omnidot: 'omnidot',
 };
 
+/* WIX MEDIA ARE NOT URLS. Measured against the live catalogue: `url` comes
+   back undefined and the real field is `image`, holding
+
+     wix:image://v1/<mediaId>/<filename>#originWidth=3000&originHeight=3000
+
+   which no <img> can load. The mediaId is the only part that matters; the
+   rest is a display name and the source dimensions.
+
+   Running it through Wix's own CDN transform rather than linking the
+   original is not a nicety: the first demo product's untouched file is
+   4.6MB, and the same image filled to 800x1000 is 98KB. `enc_auto`
+   negotiates WebP from the Accept header, so browsers get WebP and
+   anything older still gets a JPEG. */
+const wixImage = (raw: string | undefined, w: number, h: number): string => {
+  if (!raw) return '';
+  if (/^https?:\/\//.test(raw)) return raw;        /* already a URL */
+  const id = raw.replace(/^wix:image:\/\/v1\//, '').split('/')[0].split('#')[0];
+  if (!id) return '';
+  return `https://static.wixstatic.com/media/${id}` +
+         `/v1/fill/w_${w},h_${h},al_c,q_80,enc_auto/file.webp`;
+};
+
+/* The card slot is 4:5 and the gallery reuses the ratio, so both crops are
+   the same shape at two sizes rather than two shapes to reason about. */
+const CARD = [800, 1000] as const;
+const FULL = [1200, 1500] as const;
+
 const slugify = (s: string) =>
   s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -55,6 +82,7 @@ export interface WixFetchResult {
   products: Product[];
   source: 'wix' | 'fallback';
   note?: string;
+  debug?: string;
 }
 
 export async function fetchWixProducts(): Promise<WixFetchResult | null> {
@@ -95,13 +123,14 @@ export async function fetchWixProducts(): Promise<WixFetchResult | null> {
       const brand = BRAND_BY_NAME[(w.brand?.name ?? '').toLowerCase().trim()];
       if (!brand) unbranded.push(name);
 
-      /* media.main is the card; itemsInfo.items is the gallery. Wix returns
-         absolute CDN URLs, and merch.ts's imageSrc() passes anything
-         starting with http straight through. */
+      /* media.main is the card; itemsInfo.items is the gallery. `url` is
+         preferred where Wix provides it and `image` is the wix:image://
+         URI it actually sends -- see wixImage above. */
       const gallery = (w.media?.itemsInfo?.items ?? [])
-        .map(m => m.url)
-        .filter((u): u is string => Boolean(u));
-      const main = w.media?.main?.url ?? gallery[0] ?? '';
+        .map(m => wixImage(m.url ?? m.image, FULL[0], FULL[1]))
+        .filter(Boolean);
+      const main = wixImage(w.media?.main?.url ?? w.media?.main?.image, CARD[0], CARD[1])
+                || gallery[0] || '';
 
       /* actualPriceRange.minValue.amount is a STRING ("25000.00"). Number()
          on undefined is NaN, which would render "₦NaN", so an unparseable
@@ -141,6 +170,12 @@ export async function fetchWixProducts(): Promise<WixFetchResult | null> {
       products: [],
       source: 'fallback',
       note: `Wix fetch failed (${(err as Error).message}); using the local catalogue`,
+      debug: JSON.stringify({
+        msg: (err as Error).message,
+        name: (err as Error).name,
+        details: (err as any).details ?? null,
+        stack: ((err as Error).stack ?? '').split('\n').slice(0, 4),
+      }),
     };
   }
 }

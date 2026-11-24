@@ -214,6 +214,7 @@ export async function loadProducts(): Promise<Product[]> {
   const { fetchWixProducts } = await import('./wix');
   const res = await fetchWixProducts();
   if (res?.note) console.warn(`[shop] ${res.note}`);
+  if (res?.debug) console.warn(`[shop] debug ${res.debug}`);
   if (res?.source === 'wix' && res.products.length) {
     console.info(`[shop] ${res.products.length} products from Wix`);
     cached = res.products;
