@@ -13,6 +13,11 @@ interface ImportMetaEnv {
       because the browser posts to it; it holds no secret of its own —
       the Paystack secret key lives in the script's properties. */
   readonly PUBLIC_PAY_ENDPOINT?: string;
+  /* WIX_API_KEY and WIX_SITE_ID are deliberately NOT declared here. They
+     are admin credentials used only by scripts/wix-seed.mjs and the Apps
+     Script endpoint -- never by anything Astro builds. Leaving them out
+     means a stray import.meta.env.WIX_API_KEY in page code is a type
+     error rather than a secret inlined into a static page. */
 }
 
 interface ImportMeta {
