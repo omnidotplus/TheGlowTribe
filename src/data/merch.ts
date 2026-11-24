@@ -39,8 +39,6 @@ export interface Product {
   card: string;
   /** Full mockups for the product page gallery, at their native ratios. */
   images: string[];
-  /** The verse the design carries, where it has one. Shown on the product page. */
-  verse?: string;
   /** TODO(client): real size runs. XS–L is carried over from the placeholder
       build; nobody has confirmed what was actually printed. */
   sizes: string[];
@@ -79,7 +77,6 @@ export const FALLBACK_PRODUCTS: Product[] = [
     brand: 'glowtribe',
     category: 'T-shirts',
     images: ['gt-not-hidden-solo', 'gt-not-hidden-pair'],
-    verse: 'Matthew 5:15',
     sizes: TEE,
   },
   {
@@ -89,7 +86,6 @@ export const FALLBACK_PRODUCTS: Product[] = [
     brand: 'glowtribe',
     category: 'T-shirts',
     images: ['gt-good-works'],
-    verse: 'Ephesians 2:10',
     sizes: TEE,
   },
   {
@@ -99,7 +95,6 @@ export const FALLBACK_PRODUCTS: Product[] = [
     brand: 'glowtribe',
     category: 'T-shirts',
     images: ['gt-lights-camera-shine'],
-    verse: 'Matthew 5:16',
     sizes: TEE,
   },
 
@@ -119,14 +114,20 @@ export const FALLBACK_PRODUCTS: Product[] = [
     name: 'King of Kings',
     brand: 'omnidot',
     category: 'T-shirts',
-    /* The folded shot carries a DIFFERENT print (a circular wordmark, not
-       the chess king) on a darker garment, and its hangtag reads "wearit".
-       Filed as a second image of one product rather than invented as a
-       second product: merging two shots is cheaper to undo than shipping a
-       duplicate listing under a name nobody chose. */
-    images: ['od-king-of-kings-tee', 'od-king-of-kings-folded'],
+    images: ['od-king-of-kings-tee'],
     sizes: TEE,
-    unconfirmed: 'Is the folded piece the same product or a separate design?',
+  },
+  {
+    /* 24 Nov, client: "this hoodie is its own thing.. not with the king of
+       king shirt". It was filed as a second image of the tee because both
+       say King of Kings; they are two garments carrying one design. */
+    slug: 'king-of-kings-hoodie',
+    card: 'card-king-of-kings-folded',
+    name: 'King of Kings Hoodie',
+    brand: 'omnidot',
+    category: 'Hoodies & Sweats',
+    images: ['od-king-of-kings-folded'],
+    sizes: TEE,
   },
   {
     slug: 'one-god-one-majesty',

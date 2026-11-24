@@ -46,6 +46,14 @@ export async function getStaticPaths() {
 }
 
 const { label, items } = Astro.props;
+
+/* 24 Nov: the hero used items[0], which is also the first tile in the grid
+   directly beneath it -- the same photograph printed twice, stacked, with
+   the row gap running through the middle of it. That seam is the "black
+   line" the client flagged; it reads as a rule drawn across one continuous
+   image rather than the edge of two. The hero takes the LAST piece
+   instead, so the two images are never the same one. */
+const heroItem = items[items.length - 1];
 ---
 <Layout
   title={`${label} | The Glow Tribe Shop`}
@@ -62,7 +70,7 @@ const { label, items } = Astro.props;
         <div class="shop-category-hero__grid">
           <h1 class="shop-category-hero__name">{label}</h1>
           <div class="shop-category-hero__image">
-            <img src={imageSrc(items[0].card)} alt={items[0].name}
+            <img src={imageSrc(heroItem.card)} alt={heroItem.name}
                  width="800" height="1000" decoding="async">
           </div>
         </div>

@@ -82,6 +82,7 @@ import DropsNotify from '../../components/DropsNotify.astro';
         if (data.lines.length) {
           document.getElementById('confLines').innerHTML = data.lines.map(l => `
             <div class="shop-cart__line">
+              <span class="shop-cart__thumb">${l.image ? `<img src="${l.image}" alt="" loading="lazy" decoding="async">` : ''}</span>
               <div>
                 <p class="shop-cart__name">${l.name}</p>
                 <p class="shop-cart__meta">${l.size ? `Size ${l.size} · ` : ''}Qty ${l.qty}</p>

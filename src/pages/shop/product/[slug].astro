@@ -62,7 +62,6 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
           <p class="shop__eyebrow shop-product__brand">{BRAND_LABEL[p.brand]}</p>
           <h1 class="shop__h2 shop-product__name">{p.name}</h1>
           <p class="shop-product__price">{formatPrice(p)}</p>
-          {p.verse && <p class="shop-product__verse">{p.verse}</p>}
 
           <p class="shop-product__label">Size</p>
           <ul class="shop-product__sizes" id="size-list">

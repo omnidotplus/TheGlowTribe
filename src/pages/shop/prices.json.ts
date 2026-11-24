@@ -15,7 +15,7 @@
    Public on purpose: it is the same prices already printed on every
    product page. Nothing here is a secret. */
 import type { APIRoute } from 'astro';
-import { loadProducts, priceOf } from '../../data/merch';
+import { loadProducts, priceOf, imageSrc } from '../../data/merch';
 
 export const prerender = true;
 
@@ -28,7 +28,17 @@ export const GET: APIRoute = async () => {
     items: Object.fromEntries(
       products.map(p => [
         p.slug,
-        { name: p.name, amount: priceOf(p), sizes: p.sizes, wixId: p.wixId ?? null },
+        {
+          name: p.name,
+          amount: priceOf(p),
+          sizes: p.sizes,
+          wixId: p.wixId ?? null,
+          /* 24 Nov: the bag and the checkout recap had no thumbnails,
+             because the manifest was built for pricing and the pages read
+             nothing else. Recognising what you are buying is most of what
+             a cart is for. */
+          image: imageSrc(p.card),
+        },
       ]),
     ),
   };

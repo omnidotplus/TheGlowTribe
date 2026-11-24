@@ -84,7 +84,8 @@ export async function detailed() {
   for (const l of read()) {
     const item = m.items[l.slug];
     if (!item) { dropped.push(l); continue; }
-    kept.push({ ...l, name: item.name, amount: item.amount, line: item.amount * l.qty });
+    kept.push({ ...l, name: item.name, amount: item.amount, line: item.amount * l.qty,
+                image: item.image || '' });
   }
   if (dropped.length) write(kept.map(({ slug, size, qty }) => ({ slug, size, qty })));
   return { lines: kept, dropped, total: kept.reduce((n, l) => n + l.line, 0) };

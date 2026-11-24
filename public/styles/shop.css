@@ -1427,7 +1427,7 @@ main.shop-dark { background: var(--d-0); color: var(--n-50); }
 .shop-bag__lines { list-style: none; margin: 0 0 28px; padding: 0; }
 .shop-bag__line {
   display: grid;
-  grid-template-columns: 1fr auto auto auto;
+  grid-template-columns: 72px 1fr auto auto auto;
   align-items: center; gap: clamp(12px, 2.4vw, 28px);
   padding: 18px 0;
   border-top: 1px solid var(--n-300);
@@ -1515,4 +1515,26 @@ main.shop-dark { background: var(--d-0); color: var(--n-50); }
 @media (prefers-reduced-motion: reduce) {
   .shop-bag__qty button, .shop-bag__remove { transition-duration: .01ms; }
   .shop-bag__qty button:active { transform: none; }
+}
+
+/* ---- bag + recap thumbnails, 24 Nov ----------------------------------
+   Client: "why wouldn't i be able to see the image of the item i added".
+   Recognising the piece is most of what a bag is for -- a name and a price
+   is a receipt, not a cart. The image rides in /shop/prices.json, which
+   the bag already fetches for prices, so this costs no extra request. */
+.shop-bag__thumb, .shop-cart__thumb {
+  display: block; overflow: hidden; background: var(--n-100);
+  aspect-ratio: 4 / 5;
+}
+.shop-bag__thumb img, .shop-cart__thumb img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+}
+@media (max-width: 560px) {
+  /* the stacked phone layout gives the thumb its own area beside the name
+     rather than a fifth column nothing has room for */
+  .shop-bag__line {
+    grid-template-columns: 64px 1fr auto;
+    grid-template-areas: 'thumb info total' 'thumb qty remove';
+  }
+  .shop-bag__thumb { grid-area: thumb; align-self: start; }
 }

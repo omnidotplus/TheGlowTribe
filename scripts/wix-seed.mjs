@@ -178,7 +178,8 @@ function productPayload(p, mediaUrls) {
       ...(mediaUrls.length
         ? { media: { itemsInfo: { items: mediaUrls.map(url => ({ url })) } } }
         : {}),
-      ...(p.verse ? { plainDescription: p.verse } : {}),
+      /* 24 Nov, client: "bible verses as description doesn't make sense".
+         A verse is what the design says, not what the product is. */
     },
   };
 }

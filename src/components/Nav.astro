@@ -45,6 +45,7 @@ const onShopAll = Astro.url.pathname === '/shop/all';
 const markHref = '/';
 const isCollections = Astro.url.pathname.startsWith('/shop/collections');
 const isCart = Astro.url.pathname === '/shop/cart';
+const isShopHome = Astro.url.pathname === '/shop' || Astro.url.pathname === '/shop/';
 ---
 <nav class="tnav" id="tnav" aria-label="Primary">
   <!-- Two files rather than one recoloured file: the wordmark is raster, so it
@@ -70,6 +71,11 @@ const isCart = Astro.url.pathname === '/shop/cart';
   <div class="tnav__links" id="tnavLinks">
     {isShop ? (
       <Fragment>
+        {/* 24 Nov: "put home in the nav so it leads to the shop landing
+            page". The wordmark already went there, but a wordmark is not a
+            nav item -- on a product page three levels deep there was no
+            visible way back to the shop front. */}
+        <a href="/shop" aria-current={isShopHome ? 'page' : undefined}>Home</a>
         <a href="/shop/collections" aria-current={isCollections ? 'page' : undefined}>Collections</a>
       </Fragment>
     ) : (

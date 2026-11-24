@@ -86,6 +86,7 @@ import DropsNotify from '../../components/DropsNotify.astro';
 
       list.innerHTML = data.lines.map(l => `
         <li class="shop-bag__line" data-slug="${l.slug}" data-size="${l.size}">
+          <span class="shop-bag__thumb">${l.image ? `<img src="${l.image}" alt="" loading="lazy" decoding="async">` : ''}</span>
           <div class="shop-bag__info">
             <span class="shop-bag__name">${l.name}</span>
             ${l.size ? `<span class="shop-bag__size">Size ${l.size}</span>` : ''}
