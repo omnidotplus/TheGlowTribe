@@ -37,8 +37,12 @@ const od = { label: BRAND_LABEL.omnidot,  items: brandOf(all, 'omnidot') };
    long as it takes the client to retag a product, and a shop page must not
    be able to take the whole site's build down. A collection with nothing in
    it is simply not rendered. */
-const tiles = (items: typeof all, n: number) =>
-  Array.from({ length: n }, (_, i) => items[i % items.length]);
+/* `skip` matters: the layering tile shows items[0] large and then two
+   more beside it, and without an offset the first of those two was
+   items[0] again -- the same shirt printed twice in one bento, which is
+   the duplication that made the category hero look like a glitch. */
+const tiles = (items: typeof all, n: number, skip = 0) =>
+  Array.from({ length: n }, (_, i) => items[(skip + i) % items.length]);
 ---
 <Layout
   title="Collections | The Glow Tribe Shop"
@@ -77,7 +81,7 @@ const tiles = (items: typeof all, n: number) =>
                 <img src={imageSrc(gt.items[0].card)} alt={gt.items[0].name} loading="lazy" decoding="async">
               </div>
               <div class="shop-bento__stack">
-                {tiles(gt.items, 2).map(p => (
+                {tiles(gt.items, 2, 1).map(p => (
                   <div class="shop-tile__slot">
                     <img src={imageSrc(p.card)} alt={p.name} loading="lazy" decoding="async">
                   </div>
