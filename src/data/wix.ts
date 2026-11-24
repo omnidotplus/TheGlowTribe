@@ -85,11 +85,42 @@ export interface WixFetchResult {
   debug?: string;
 }
 
+/* The observed failure is not auth, it is the network: undici throws
+   `TypeError: System error occurred: {}` out of OAuthStrategy's token
+   fetch, intermittently, on an otherwise working key. Falling back on the
+   first blip means one bad second during a deploy ships a stale catalogue
+   and nobody notices. Three tries with a short backoff turns that from a
+   coin flip into something that effectively does not happen. */
+const RETRIES = 3;
+const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
+
 export async function fetchWixProducts(): Promise<WixFetchResult | null> {
   const clientId = import.meta.env.WIX_CLIENT_ID;
   if (!clientId) return null;
 
-  try {
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= RETRIES; attempt++) {
+    try {
+      return await attemptFetch(clientId);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < RETRIES) {
+        console.warn(`[shop] Wix attempt ${attempt} failed, retrying`);
+        await pause(attempt * 600);
+      }
+    }
+  }
+
+  return {
+    products: [],
+    source: 'fallback',
+    note: `Wix fetch failed after ${RETRIES} tries ` +
+          `(${(lastErr as Error)?.message}); using the local catalogue`,
+  };
+}
+
+async function attemptFetch(clientId: string): Promise<WixFetchResult> {
+  {
     const { createClient, OAuthStrategy } = await import('@wix/sdk');
     const { productsV3 } = await import('@wix/stores');
 
@@ -163,19 +194,6 @@ export async function fetchWixProducts(): Promise<WixFetchResult | null> {
       note: unbranded.length
         ? `No recognised Brand set, priced as Omnidot: ${unbranded.join(', ')}`
         : undefined,
-    };
-  } catch (err) {
-    /* Never fail the build on the shop's account. */
-    return {
-      products: [],
-      source: 'fallback',
-      note: `Wix fetch failed (${(err as Error).message}); using the local catalogue`,
-      debug: JSON.stringify({
-        msg: (err as Error).message,
-        name: (err as Error).name,
-        details: (err as any).details ?? null,
-        stack: ((err as Error).stack ?? '').split('\n').slice(0, 4),
-      }),
     };
   }
 }

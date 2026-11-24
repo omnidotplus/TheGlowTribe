@@ -1009,7 +1009,11 @@ body.shop { overflow-x: hidden; }
 .shop-checkout__note { font-size: 12px; line-height: 1.5; opacity: .62; margin: 12px 0 0; }
 .shop-cart { display: flex; flex-direction: column; }
 .shop-cart__line {
-  display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; align-items: center;
+  /* 24 Nov: was `80px 1fr auto` for a thumbnail column that no longer
+     exists -- the recap renders from the bag and never had an image. The
+     empty 80px track squeezed the name column until "Not Hidden" wrapped
+     onto two lines in a recap three times wider than it needed. */
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
   padding-block: 20px; border-bottom: 1px solid var(--n-300);
 }
 .shop-cart__slot {

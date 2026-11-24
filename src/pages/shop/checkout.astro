@@ -27,6 +27,12 @@ import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
 
+/* 24 Nov: Paystack is deliberately later, so the pay control has to say so
+   at BUILD time rather than letting someone fill in a whole address form
+   and then fail on submit. A button that errors is worse than a button
+   that admits it is not open. */
+const payReady = Boolean(import.meta.env.PUBLIC_PAY_ENDPOINT);
+
 /* 3 Nov: the recap is rendered from the real bag on load, not from two
    hard-coded line items. Nigeria first and selected: the shop prices in
    Naira and ships from Warri, so defaulting to the United Kingdom was a
@@ -104,9 +110,19 @@ const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canad
           <div class="shop-summary__row"><span>Subtotal</span><span id="sumSubtotal">—</span></div>
           <div class="shop-summary__row"><span>Shipping</span><span>Arranged after checkout</span></div>
           <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span id="sumTotal">—</span></div>
-          <button type="submit" class="shop-cta" id="checkout-submit">Pay with Paystack</button>
-          <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
-          <p class="shop-checkout__note">Payment is completed on Paystack — card, transfer or USSD. We never see or store your card details.</p>
+          {payReady ? (
+            <>
+              <button type="submit" class="shop-cta" id="checkout-submit">Pay with Paystack</button>
+              <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
+              <p class="shop-checkout__note">Payment is completed on Paystack — card, transfer or USSD. We never see or store your card details.</p>
+            </>
+          ) : (
+            <>
+              <button type="button" class="shop-cta" id="checkout-submit" disabled>Checkout opens soon</button>
+              <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
+              <p class="shop-checkout__note">Payment isn&rsquo;t switched on yet. Your bag is saved on this device — add the pieces you want and come back, or get the drop notice below and we&rsquo;ll tell you the moment it opens.</p>
+            </>
+          )}
         </div>
       </form>
     </div>
@@ -165,11 +181,10 @@ const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canad
       e.preventDefault();
       errEl.hidden = true;
 
-      if (!ENDPOINT) {
-        errEl.hidden = false;
-        errEl.textContent = 'Checkout is not connected yet. Please try again shortly.';
-        return;
-      }
+      /* Belt and braces: the control is already rendered disabled when
+         there is no endpoint, so this only catches a stray Enter in a
+         text field. */
+      if (!ENDPOINT) return;
 
       submit.disabled = true;
       submit.dataset.state = 'redirecting';
