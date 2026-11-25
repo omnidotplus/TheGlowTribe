@@ -185,8 +185,30 @@ async function attemptFetch(clientId: string): Promise<WixFetchResult> {
         sizes: sizes?.length ? sizes : ['S', 'M', 'L', 'XL'],
         wixId: w._id ?? undefined,
         wixUrl: w.url ?? undefined,
+        inStock: w.inventory?.availabilityStatus
+          ? w.inventory.availabilityStatus !== 'OUT_OF_STOCK'
+          : undefined,
       } as Product;
     });
+
+    /* THE BLACKOUT GUARD.
+       A Wix store with no locations and no inventory records -- which is
+       what a Headless project looks like until someone configures stock in
+       the dashboard -- reports availabilityStatus OUT_OF_STOCK for every
+       single product. Trusting that marks the entire shop sold out and the
+       business takes nothing, which is a far worse failure than showing one
+       sold-out tee as available.
+
+       So: every product out of stock is read as "stock was never set up",
+       not as "we sold everything". A partial sell-out is believed, because
+       that can only come from real tracking. */
+    const allOut = mapped.length > 0 && mapped.every(p => p.inStock === false);
+    if (allOut) {
+      console.warn('[shop] every product reports OUT_OF_STOCK — reading that as ' +
+                   'inventory not configured in Wix, and ignoring stock. Set ' +
+                   'stock per product in the Wix dashboard to enable sold-out states.');
+      for (const p of mapped) p.inStock = undefined;
+    }
 
     return {
       products: mapped,

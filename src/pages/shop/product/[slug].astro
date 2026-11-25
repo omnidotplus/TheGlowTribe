@@ -12,15 +12,21 @@ import Layout from '../../../layouts/Layout.astro';
 import Nav from '../../../components/Nav.astro';
 import DropsNotify from '../../../components/DropsNotify.astro';
 import {
-  loadProducts, formatPrice, imageSrc, BRAND_LABEL,
+  loadProducts, formatPrice, imageSrc, BRAND_LABEL, soldOut,
 } from '../../../data/merch';
 
-export async function getStaticPaths() {
-  const products = await loadProducts();
-  return products.map(p => ({ params: { slug: p.slug }, props: { p } }));
-}
+/* ISR, not getStaticPaths: see astro.config.mjs. Resolving the slug at
+   REQUEST time rather than build time is what makes a product added in
+   Wix have a working page straight away -- which is what the vercel.json
+   rewrite and the client-rendered live.astro page existed to fake. Both
+   are deleted. */
+export const prerender = false;
 
-const { p } = Astro.props;
+const products = await loadProducts();
+const p = products.find(x => x.slug === Astro.params.slug);
+if (!p) return new Response(null, { status: 404 });
+
+const gone = soldOut(p);
 const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View ${i + 1}`);
 ---
 <Layout
@@ -76,6 +82,8 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
                small, so the cap is 10: a field that accepts 99 of a piece
                that exists 20 times over is a promise the shop cannot
                keep. -->
+          {gone && <p class="shop-product__gone">Sold out &mdash; this run has gone.</p>}
+
           <p class="shop-product__label">Quantity</p>
           <div class="shop-product__qty" id="qtyControl">
             <button type="button" data-step="-1" aria-label="One fewer" disabled>&minus;</button>
@@ -90,7 +98,9 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
                a size is chosen, because an order with no size is a phone
                call to the customer later. -->
           <button type="button" class="shop-cta" id="addToBag"
-                  data-slug={p.slug} data-name={p.name} disabled>Select a size</button>
+                  data-slug={p.slug} data-name={p.name}
+                  data-sold-out={gone ? 'true' : undefined}
+                  disabled>{gone ? 'Sold out' : 'Select a size'}</button>
 
           <!-- The confirmation was 10px mono under a large button, which is
                the one place on the page the eye has just left. It is a real
@@ -233,6 +243,8 @@ const viewLabel = (i: number) => (i === 0 ? 'Front' : i === 1 ? 'Back' : `View $
         if (btn.disabled) return;
         sizes.forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
         chosen = btn.textContent.trim();
+        /* A sold-out piece stays unbuyable however many sizes you press. */
+        if (cta.dataset.soldOut) return;
         cta.disabled = false;
         cta.textContent = 'Add to bag';
       });

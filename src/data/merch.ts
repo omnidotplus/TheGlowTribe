@@ -51,6 +51,9 @@ export interface Product {
   /** Wix's own product-page URL. Preferred over a slug-built one when Wix
       gives it to us, since Wix owns its own routing. */
   wixUrl?: string;
+  /** From Wix's availabilityStatus. Undefined means stock is not being
+      tracked, which is NOT the same as sold out -- see wix.ts. */
+  inStock?: boolean;
 }
 
 /* Brand is the price, so the price is never typed twice. */
@@ -205,13 +208,26 @@ export const imageSrc = (file: string): string =>
 export const categories = ['T-shirts', 'Hoodies & Sweats'] as const;
 
 /* ---- the catalogue, from wherever it lives --------------------------
-   Async because Wix is a network call at build time. Memoised: Astro
-   builds every page in one process and each one asks for the catalogue,
-   and the shop should cost one request per build, not eighteen. */
+   Memoised, because one render touches this from several components and
+   the shop should cost one upstream request per page, not six.
+
+   BUT THE MEMO HAS TO EXPIRE. It was permanent, which was correct for a
+   build -- one process, one catalogue, then exit -- and wrong the moment
+   these routes became ISR. A serverless function stays warm between
+   invocations, so a permanent module-level cache outlives the 60s ISR
+   window: the page regenerates on schedule and regenerates with exactly
+   the same stale products, forever, until the instance is recycled. The
+   symptom is a product added in Wix that never appears no matter how long
+   you wait.
+
+   25s is deliberately shorter than the 60s ISR expiry, so every
+   regeneration is guaranteed to see fresh data. */
+const MEMO_MS = 25_000;
 let cached: Product[] | null = null;
+let cachedAt = 0;
 
 export async function loadProducts(): Promise<Product[]> {
-  if (cached) return cached;
+  if (cached && Date.now() - cachedAt < MEMO_MS) return cached;
   const { fetchWixProducts } = await import('./wix');
   const res = await fetchWixProducts();
   if (res?.note) console.warn(`[shop] ${res.note}`);
@@ -222,6 +238,7 @@ export async function loadProducts(): Promise<Product[]> {
     if (res) console.info('[shop] using the local fallback catalogue');
     cached = FALLBACK_PRODUCTS;
   }
+  cachedAt = Date.now();
   return cached;
 }
 
@@ -230,3 +247,7 @@ export const brandOf = (list: Product[], brand: Brand): Product[] =>
 
 export const slugOf = (list: Product[], slug: string): Product | undefined =>
   list.find(p => p.slug === slug);
+
+/* Absent means untracked, which is buyable. Only an explicit false is a
+   sell-out. */
+export const soldOut = (p: Product): boolean => p.inStock === false;

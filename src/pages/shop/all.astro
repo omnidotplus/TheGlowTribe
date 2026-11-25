@@ -13,7 +13,12 @@
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
-import { loadProducts, brandOf, BRAND_LABEL, formatPrice, imageSrc, type Brand } from '../../data/merch';
+import { loadProducts, brandOf, BRAND_LABEL, formatPrice, imageSrc, soldOut, type Brand } from '../../data/merch';
+
+/* ISR, not prerender: see astro.config.mjs. Rendered on demand and
+   cached for 60s, so a Wix edit is live within a minute at a cost of one
+   upstream request per minute rather than two per visitor. */
+export const prerender = false;
 
 const all = await loadProducts();
 const brandOrder: Brand[] = ['glowtribe', 'omnidot'];
@@ -47,11 +52,12 @@ const sections = brandOrder
       </div>
 
       {sections.map(s => (
-        <section class="shop-all__section" data-category={s.brand} data-live-section aria-labelledby={`cat-${s.brand}`} data-fade>
+        <section class="shop-all__section" data-category={s.brand} aria-labelledby={`cat-${s.brand}`} data-fade>
           <h2 class="shop__eyebrow shop-all__cat" id={`cat-${s.brand}`}>{s.label}</h2>
-          <div class="shop-grid" data-live-grid={s.brand}>
+          <div class="shop-grid">
             {s.items.map(p => (
-              <a class="shop-card" href={`/shop/product/${p.slug}`}>
+              <a class="shop-card" href={`/shop/product/${p.slug}`}
+                 data-state={soldOut(p) ? 'sold-out' : undefined}>
                 <div class="shop-card__slot">
                   <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
                        loading="lazy" decoding="async">
@@ -61,6 +67,7 @@ const sections = brandOrder
                   <span class="shop-card__price">{formatPrice(p)}</span>
                   <ul class="shop-card__sizes">{p.sizes.map(z => <li>{z}</li>)}</ul>
                 </div>
+                {soldOut(p) && <span class="visually-hidden">Sold out</span>}
               </a>
             ))}
           </div>
@@ -71,10 +78,6 @@ const sections = brandOrder
 
   <DropsNotify />
 
-  <!-- is:inline: shop-live-grid.js lives in public/. It refreshes the
-       grids from Wix after load so a catalogue edit shows up without a
-       rebuild, and does nothing at all when nothing has changed. -->
-  <script type="module" is:inline src="/scripts/shop-live-grid.js"></script>
 
   <script is:inline>
     (() => {

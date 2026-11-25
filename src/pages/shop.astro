@@ -17,10 +17,15 @@
 import Layout from '../layouts/Layout.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
-import { loadProducts, brandOf, formatPrice, imageSrc } from '../data/merch';
+import { loadProducts, brandOf, formatPrice, imageSrc, soldOut } from '../data/merch';
 
 /* The Glow Tribe's own three lead, since this is their shop; the full
    seven sit in the inventory grid below. */
+/* ISR, not prerender: see astro.config.mjs. Rendered on demand and
+   cached for 60s, so a Wix edit is live within a minute at a cost of one
+   upstream request per minute rather than two per visitor. */
+export const prerender = false;
+
 const products = await loadProducts();
 const newArrivals = brandOf(products, 'glowtribe');
 const inventory = products;
@@ -77,9 +82,10 @@ const inventory = products;
 
     <section class="shop-showroom shop-container" id="new-arrivals" aria-labelledby="na-h" data-fade>
       <h2 class="shop__h2 shop-showroom__h" id="na-h">New arrivals.</h2>
-      <div class="shop-grid" data-live-grid="glowtribe">
+      <div class="shop-grid">
         {newArrivals.map(p => (
-          <a class="shop-card" href={`/shop/product/${p.slug}`}>
+          <a class="shop-card" href={`/shop/product/${p.slug}`}
+             data-state={soldOut(p) ? 'sold-out' : undefined}>
             <div class="shop-card__slot">
               <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
                    loading="lazy" decoding="async">
@@ -103,9 +109,10 @@ const inventory = products;
       <div class="shop-container">
         <p class="shop__eyebrow shop-sec__eyebrow">{products.length} pieces · two brands</p>
         <h2 class="shop__h2" id="cat-h">The tribe's inventory.</h2>
-        <div class="shop-grid" data-live-grid="all">
+        <div class="shop-grid">
           {inventory.map(p => (
-            <a class="shop-card" href={`/shop/product/${p.slug}`}>
+            <a class="shop-card" href={`/shop/product/${p.slug}`}
+               data-state={soldOut(p) ? 'sold-out' : undefined}>
               <div class="shop-card__slot">
                 <img src={imageSrc(p.card)} alt={p.name} width="800" height="1000"
                      loading="lazy" decoding="async">
@@ -175,9 +182,6 @@ const inventory = products;
          back the day there is a feed to drive it. -->
   </main>
 
-  <!-- see shop-live.js: refreshes the grids from Wix after load, and does
-       nothing when the catalogue has not changed. -->
-  <script type="module" is:inline src="/scripts/shop-live-grid.js"></script>
 
   <Footer />
 </Layout>

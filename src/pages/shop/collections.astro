@@ -27,6 +27,11 @@ import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
 import { loadProducts, brandOf, BRAND_LABEL, imageSrc } from '../../data/merch';
 
+/* ISR, not prerender: see astro.config.mjs. Rendered on demand and
+   cached for 60s, so a Wix edit is live within a minute at a cost of one
+   upstream request per minute rather than two per visitor. */
+export const prerender = false;
+
 const all = await loadProducts();
 const gt = { label: BRAND_LABEL.glowtribe, items: brandOf(all, 'glowtribe') };
 const od = { label: BRAND_LABEL.omnidot,  items: brandOf(all, 'omnidot') };

@@ -17,7 +17,13 @@
 import type { APIRoute } from 'astro';
 import { loadProducts, priceOf, imageSrc } from '../../data/merch';
 
-export const prerender = true;
+/* Was prerendered, which meant the payment endpoint priced orders from
+   whatever the catalogue looked like at the last build. On demand, so the
+   till and the shop agree. Cached on the SAME 60s window as the shop
+   pages on purpose: the danger is not staleness but disagreement -- a
+   live till against a cached shop quotes one price and charges another.
+   On one window they can only be stale together. */
+export const prerender = false;
 
 export const GET: APIRoute = async () => {
   const products = await loadProducts();

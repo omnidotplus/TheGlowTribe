@@ -1,0 +1,63 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Order confirmed | The Glow Tribe Shop</title><meta name="description" content="Your order is confirmed."><link rel="canonical" href="https://theglowtribe.com/shop/confirmation/"><meta property="og:title" content="Order confirmed | The Glow Tribe Shop"><meta property="og:description" content="Your order is confirmed."><meta property="og:type" content="website"><meta property="og:url" content="https://theglowtribe.com/shop/confirmation/"><!-- og:image intentionally omitted -- no real production image exists yet.
+       A tagless og:image is honest; a placeholder would ship a broken or
+       misleading social-share card. Pre-launch checklist item, not a bug. --><meta name="theme-color" content="#FF4B12"><!-- The real TGT mark, replacing the Astro scaffold's stock icon. .ico first
+       for the browsers that still look for it by convention, then the PNGs. --><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="/favicon-512.png" type="image/png" sizes="512x512"><link rel="apple-touch-icon" href="/favicon-180.png"><link rel="stylesheet" href="/styles/skeleton.css"><link rel="stylesheet" href="/styles/shop.css?v=62"><link rel="stylesheet" href="/styles/footer.css?v=1"><link rel="stylesheet" href="/styles/reveal.css?v=1"><link rel="stylesheet" href="/styles/tokens.css"><link rel="stylesheet" href="/styles/type.css"></head><body class="shop"><nav class="tnav" id="tnav" aria-label="Primary"><!-- Two files rather than one recoloured file: the wordmark is raster, so it
+       cannot follow currentColor. The bar already inverts against whatever is
+       under it (data-on dark = paper bar, light = ink bar), so each variant is
+       simply shown on the state it was made for. The orange reads on both.
+       The accessible name comes from the hidden text, so the images are
+       decorative and both carry an empty alt rather than announcing twice. --><a class="tnav__mark" href="/"><img class="tnav__wordmark tnav__wordmark--ink" src="/img/wordmark-ink.webp" width="269" height="72" alt="" decoding="async"><img class="tnav__wordmark tnav__wordmark--paper" src="/img/wordmark-paper.webp" width="269" height="72" alt="" decoding="async"><span class="visually-hidden">The Glow Tribe</span></a><button class="tnav__toggle" id="tnavToggle" aria-expanded="false" aria-controls="tnavLinks" aria-label="Menu"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><line class="bar bar--a" x1="2" y1="5" x2="16" y2="5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></line><line class="bar bar--b" x1="2" y1="9" x2="16" y2="9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></line><line class="bar bar--c" x1="2" y1="13" x2="16" y2="13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></line></svg></button><div class="tnav__links" id="tnavLinks"><a href="/shop">Home</a><a href="/shop/collections">Collections</a></div><a class="tnav__bag" id="tnavBag" href="/shop/cart" aria-label="Bag"><svg viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M4 7h14l-1.2 12H5.2L4 7Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path><path d="M8 7V5.4a3 3 0 0 1 6 0V7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg><span class="tnav__bag-count" id="tnavBagCount" aria-hidden="true" hidden><span></span></span></a><script type="module">
+      import { count } from '/scripts/shop-cart.js';
+      const badge = document.getElementById('tnavBagCount');
+      const link  = document.getElementById('tnavBag');
+      const paint = () => {
+        const n = count();
+        badge.hidden = n === 0;
+        badge.firstElementChild.textContent = n > 9 ? '9+' : String(n);
+        link.setAttribute('aria-label', n ? `Bag, ${n} item${n > 1 ? 's' : ''}` : 'Bag');
+      };
+      addEventListener('bag:change', paint);
+      /* another tab emptied the bag */
+      addEventListener('storage', e => { if (e.key === 'tgt.bag.v1') paint(); });
+      paint();
+    </script><a class="tnav__cta tnav__cta--muted" href="/shop/all">Shop all</a></nav><div class="tnav__scrim" id="tnavScrim" aria-hidden="true"></div><main class="shop-ember shop-sub__top"><div class="shop-container" data-fade><div class="shop-confirm"><p class="shop-confirm__eyebrow">Order confirmed</p><p class="shop-confirm__number" id="confRef">&nbsp;</p><p class="shop-confirm__lead">A confirmation email is on its way. Runs are small, so if anything in your order sells through before it ships, we'll reach out directly rather than leave you guessing.</p><div class="shop-confirm__recap"><p class="shop-checkout__label">Order summary</p><div class="shop-cart" id="confLines"></div><div class="shop-summary__row shop-summary__row--total"><span>Total</span><span id="confTotal">&mdash;</span></div></div><a class="shop-cta shop-empty__cta" href="/shop">Continue shopping</a></div></div></main><section class="shop-drops" aria-labelledby="drops-h" data-fade><div class="shop-container shop-drops__inner"><div><p class="shop-drops__k" id="drops-h">New drops</p><p class="shop-drops__lead">Runs are small and most sell through in a week. The list goes out the morning a run opens.</p></div><div class="shop-drops__action"><form class="shop-drops__form" onsubmit="event.preventDefault(); this.closest('.shop-drops').dataset.sent='1';"><label class="visually-hidden" for="drops-email">Email address</label><input id="drops-email" name="email" type="email" placeholder="you@studio.com" autocomplete="email" required><button type="submit">Notify me</button></form><p class="shop-drops__sent" aria-live="polite">You're on the list.</p></div></div></section><script type="module">
+    import { detailed, clear, naira } from '/scripts/shop-cart.js';
+
+    const ref = new URLSearchParams(location.search).get('reference')
+             || sessionStorage.getItem('tgt.pendingRef') || '';
+
+    document.getElementById('confRef').textContent = ref ? `#${ref}` : '';
+
+    /* Paint from the bag BEFORE clearing it, so the recap shows what was
+       actually bought rather than an empty list. */
+    (async () => {
+      try {
+        const data = await detailed();
+        if (data.lines.length) {
+          document.getElementById('confLines').innerHTML = data.lines.map(l => `
+            <div class="shop-cart__line">
+              <span class="shop-cart__thumb">${l.image ? `<img src="${l.image}" alt="" loading="lazy" decoding="async">` : ''}</span>
+              <div>
+                <p class="shop-cart__name">${l.name}</p>
+                <p class="shop-cart__meta">${l.size ? `Size ${l.size} · ` : ''}Qty ${l.qty}</p>
+              </div>
+              <span class="shop-cart__price">${naira(l.line)}</span>
+            </div>`).join('');
+          document.getElementById('confTotal').textContent = naira(data.total);
+        }
+      } catch {}
+
+      /* Only now. Arriving here with a reference is Paystack's redirect,
+         which it only performs after a completed charge. The authoritative
+         record is the webhook, which has already written the order and
+         emailed the customer -- this is housekeeping, not bookkeeping. */
+      if (ref) { clear(); sessionStorage.removeItem('tgt.pendingRef'); }
+    })();
+  </script><script data-role="dev-flag">if(location.search.includes('dev'))document.body.classList.add('dev');</script><!-- 17 Oct, client report: "nav doesn't show on the landing page till a
+       scroll into the new arrivals section" -- the actual logic here
+       checks for .hero (the main site's hero class) and shows the nav
+       immediately when it's absent, which .shop-hero already is, verified
+       live. Every CSS file in this project carries a ?v= cache-bust;
+       these two script tags never have, which is this project's own
+       documented "stale asset reads as a real bug" trap, just hitting JS
+       this time instead of CSS. --><script src="/scripts/reveal.js?v=1"></script><script src="/scripts/nav.js?v=3"></script></body></html>

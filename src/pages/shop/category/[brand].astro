@@ -35,17 +35,14 @@ import {
   loadProducts, brandOf, BRAND_LABEL, formatPrice, imageSrc, type Brand,
 } from '../../../data/merch';
 
-export async function getStaticPaths() {
-  const all = await loadProducts();
-  return (['glowtribe', 'omnidot'] as Brand[])
-    .map(brand => ({
-      params: { brand },
-      props: { brand, label: BRAND_LABEL[brand], items: brandOf(all, brand) },
-    }))
-    .filter(r => r.props.items.length > 0);
-}
+export const prerender = false;   /* ISR — see astro.config.mjs */
 
-const { label, items } = Astro.props;
+const brand = Astro.params.brand as Brand;
+if (!BRAND_LABEL[brand]) return new Response(null, { status: 404 });
+
+const label = BRAND_LABEL[brand];
+const items = brandOf(await loadProducts(), brand);
+if (!items.length) return new Response(null, { status: 404 });
 
 /* 24 Nov: the hero used items[0], which is also the first tile in the grid
    directly beneath it -- the same photograph printed twice, stacked, with

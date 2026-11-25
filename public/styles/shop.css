@@ -1625,3 +1625,13 @@ html.sg-locked { overflow: hidden; }
   .sizeguide[open] { animation-duration: .01ms; }
   .shop-product__qty button { transition-duration: .01ms; }
 }
+
+/* sold out, 25 Nov. Stated in words next to the price, not only as a
+   dimmed card -- a greyed thumbnail is a style, not a sentence. */
+.shop-product__gone {
+  margin: 0 0 18px; padding: 9px 12px;
+  background: var(--n-900); color: var(--n-50);
+  font-family: var(--f-mono); font-size: 11px; letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.shop-cta[data-sold-out] { opacity: .5; cursor: not-allowed; }
