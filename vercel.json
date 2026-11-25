@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/shop/product/:slug", "destination": "/shop/product/live" }
+  ]
+}

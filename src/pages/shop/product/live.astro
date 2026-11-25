@@ -1,0 +1,148 @@
+---
+/* THE PRODUCT PAGE FOR A PRODUCT THAT DID NOT EXIST AT BUILD TIME.
+   24 Nov 2026.
+
+   Every other product page is a static route, generated from the
+   catalogue as it stood when the site was built. That is the right
+   trade for products that exist -- but it means the moment the client
+   adds a shirt in Wix, its card can appear on the grids (shop-live.js
+   refreshes those in place) while its own page 404s until a rebuild.
+   A live listing linking to a dead page is worse than no live listing.
+
+   vercel.json rewrites /shop/product/:slug here ONLY when no static file
+   matches, because Vercel checks the filesystem before it applies a
+   rewrite. So the seven built pages serve as static HTML exactly as
+   before, and this catches the eighth.
+
+   It is deliberately not crawlable and not fast -- it is the fallback for
+   the window between "added in Wix" and "site rebuilt", and the nightly
+   build turns each of these into a real static page. */
+import Layout from '../../../layouts/Layout.astro';
+import Nav from '../../../components/Nav.astro';
+import DropsNotify from '../../../components/DropsNotify.astro';
+---
+<Layout
+  title="Loading | The Glow Tribe Shop"
+  description="The Glow Tribe shop."
+  pageStylesHref="/styles/shop.css"
+  bodyClass="shop"
+>
+  <Nav current="shop" ctaMuted />
+
+  <main class="shop-ember shop-sub__top">
+    <div class="shop-container">
+      <div id="liveProduct" class="shop-live">
+        <p class="shop-live__msg" role="status">Loading&hellip;</p>
+      </div>
+    </div>
+  </main>
+
+  <DropsNotify />
+
+  <script type="module" is:inline>
+    import { liveCatalogue, bySlug, naira } from '/scripts/shop-live.js';
+    import { add, count } from '/scripts/shop-cart.js';
+
+    const root = document.getElementById('liveProduct');
+    /* On Vercel the rewrite keeps the real URL, so the slug is in the
+       path. ?slug= is the fallback: it makes this page testable on a
+       plain static server, which has no rewrites, and gives a working
+       link to hand someone if the rewrite is ever misconfigured. */
+    const params = new URLSearchParams(location.search);
+    const fromPath = location.pathname.replace(/\/$/, '').split('/').pop();
+    const slug = params.get('slug') || (fromPath === 'live' ? '' : fromPath);
+
+    const notFound = () => {
+      document.title = 'Not found | The Glow Tribe Shop';
+      root.innerHTML = `
+        <div class="shop-empty">
+          <p class="shop-empty__eyebrow">Not found</p>
+          <h1 class="shop__h2">That piece isn&rsquo;t here.</h1>
+          <p class="shop__lead" style="margin-bottom:28px">It may have sold
+             through, or the link may be out of date.</p>
+          <a class="shop-cta shop-empty__cta" href="/shop/all">See everything</a>
+        </div>`;
+    };
+
+    try {
+      const p = bySlug(await liveCatalogue(), slug);
+      if (!p) { notFound(); } else {
+        document.title = `${p.name} | The Glow Tribe Shop`;
+        root.innerHTML = `
+          <p class="shop-breadcrumb"><a href="/shop">Shop</a> / <a href="/shop/all">Shop all</a> / ${p.name}</p>
+          <div class="shop-product">
+            <div class="shop-product__gallery">
+              <div class="shop-product__main">
+                <img src="${p.images[0] || p.card}" alt="${p.name}" width="1000" height="1250" decoding="async">
+              </div>
+            </div>
+            <div class="shop-product__info">
+              <p class="shop__eyebrow shop-product__brand">${p.brandLabel}</p>
+              <h1 class="shop__h2 shop-product__name">${p.name}</h1>
+              <p class="shop-product__price">${naira(p.price)}</p>
+              <p class="shop-product__label">Size</p>
+              <ul class="shop-product__sizes" id="size-list">
+                ${p.sizes.map(s => `<li><button type="button" aria-pressed="false">${s}</button></li>`).join('')}
+              </ul>
+              <p class="shop-product__label">Quantity</p>
+              <div class="shop-product__qty" id="qtyControl">
+                <button type="button" data-step="-1" aria-label="One fewer" disabled>&minus;</button>
+                <input id="qtyInput" type="number" inputmode="numeric" value="1" min="1" max="10" step="1" aria-label="Quantity">
+                <button type="button" data-step="1" aria-label="One more">+</button>
+              </div>
+              <button type="button" class="shop-cta" id="addToBag" disabled>Select a size</button>
+              <p class="shop-product__added" id="bagMsg" role="status" hidden></p>
+            </div>
+          </div>`;
+
+        /* Same behaviour as the built page: size gate, stepper that agrees
+           with the typed field, and a confirmation that names what went in. */
+        const cta = document.getElementById('addToBag');
+        const msg = document.getElementById('bagMsg');
+        const qtyInput = document.getElementById('qtyInput');
+        const qtyCtl = document.getElementById('qtyControl');
+        const MAX = 10;
+        let chosen = '';
+
+        const readQty = () => {
+          const n = Math.floor(Number(qtyInput.value));
+          return Number.isFinite(n) ? Math.min(MAX, Math.max(1, n)) : 1;
+        };
+        const setQtyUI = n => {
+          qtyInput.value = String(n);
+          qtyCtl.querySelector('[data-step="-1"]').disabled = n <= 1;
+          qtyCtl.querySelector('[data-step="1"]').disabled = n >= MAX;
+        };
+        qtyCtl.addEventListener('click', e => {
+          const b = e.target.closest('[data-step]');
+          if (b) setQtyUI(Math.min(MAX, Math.max(1, readQty() + Number(b.dataset.step))));
+        });
+        qtyInput.addEventListener('change', () => setQtyUI(readQty()));
+        setQtyUI(1);
+
+        document.querySelectorAll('#size-list button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('#size-list button')
+              .forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+            chosen = btn.textContent.trim();
+            cta.disabled = false;
+            cta.textContent = 'Add to bag';
+          });
+        });
+
+        cta.addEventListener('click', () => {
+          if (!chosen) return;
+          const n = readQty();
+          add(p.slug, chosen, n);
+          msg.hidden = false;
+          msg.innerHTML = `${n} &times; size ${chosen} added &middot; <a href="/shop/cart">View bag (${count()})</a>`;
+          cta.textContent = 'Added';
+          setTimeout(() => { cta.textContent = 'Add to bag'; }, 1400);
+          setQtyUI(1);
+        });
+      }
+    } catch {
+      notFound();
+    }
+  </script>
+</Layout>

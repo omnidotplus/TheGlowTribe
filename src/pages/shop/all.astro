@@ -47,9 +47,9 @@ const sections = brandOrder
       </div>
 
       {sections.map(s => (
-        <section class="shop-all__section" data-category={s.brand} aria-labelledby={`cat-${s.brand}`} data-fade>
+        <section class="shop-all__section" data-category={s.brand} data-live-section aria-labelledby={`cat-${s.brand}`} data-fade>
           <h2 class="shop__eyebrow shop-all__cat" id={`cat-${s.brand}`}>{s.label}</h2>
-          <div class="shop-grid">
+          <div class="shop-grid" data-live-grid={s.brand}>
             {s.items.map(p => (
               <a class="shop-card" href={`/shop/product/${p.slug}`}>
                 <div class="shop-card__slot">
@@ -70,6 +70,11 @@ const sections = brandOrder
   </main>
 
   <DropsNotify />
+
+  <!-- is:inline: shop-live-grid.js lives in public/. It refreshes the
+       grids from Wix after load so a catalogue edit shows up without a
+       rebuild, and does nothing at all when nothing has changed. -->
+  <script type="module" is:inline src="/scripts/shop-live-grid.js"></script>
 
   <script is:inline>
     (() => {
