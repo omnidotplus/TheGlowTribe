@@ -1,0 +1,77 @@
+# REBUILD THE SITE SO WIX EDITS GO LIVE
+#
+# The shop reads its catalogue from Wix at BUILD time, not in the visitor's
+# browser. That is what keeps products in the HTML -- fast, crawlable, and
+# still standing if Wix has a wobble. The cost is that the site only learns
+# about a new product when it rebuilds.
+#
+# Vercel's own Deploy Hooks are a Pro feature, so this does the same job
+# from the free side: a Vercel API TOKEN (free on Hobby) plus GitHub
+# Actions. Nothing here pushes a commit, so the history stays clean.
+#
+# TWO WAYS IN:
+#   schedule          a daily safety net, for anything nobody remembered to
+#                     publish
+#   workflow_dispatch the button. Actions tab -> this workflow -> Run
+#                     workflow. This is the one that gets used: edit in Wix,
+#                     press it, live in about a minute.
+#
+# SECRETS (Settings -> Secrets and variables -> Actions):
+#   VERCEL_TOKEN       vercel.com -> Account Settings -> Tokens -> Create
+#   VERCEL_ORG_ID      Vercel project -> Settings -> General
+#   VERCEL_PROJECT_ID  same page
+#
+# Daily rather than hourly on purpose: each run spends a minute or two of
+# the free Actions allowance, and the manual button covers anything urgent.
+# Turn the cron up if the client starts editing often.
+
+name: Refresh catalogue
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 06:00 UTC = 07:00 in Lagos, so a morning edit is live before anyone
+    # is looking at the shop.
+    - cron: '0 6 * * *'
+
+# One at a time. Two overlapping deploys of the same branch race each other
+# to be "production", and the loser is whichever finished second.
+concurrency:
+  group: vercel-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fail early if the secrets are missing
+        # Without this the Vercel CLI fails several minutes in with a
+        # message about authentication, which reads like a broken token
+        # rather than an unset one.
+        run: |
+          missing=
+          [ -z "${{ secrets.VERCEL_TOKEN }}" ]      && missing="$missing VERCEL_TOKEN"
+          [ -z "${{ secrets.VERCEL_ORG_ID }}" ]     && missing="$missing VERCEL_ORG_ID"
+          [ -z "${{ secrets.VERCEL_PROJECT_ID }}" ] && missing="$missing VERCEL_PROJECT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret(s):$missing"
+            echo "Set them under Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Deploy to production
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          # Read by the build, exactly as it is on Vercel. Without it the
+          # shop builds from the fallback list in src/data/merch.ts and
+          # quietly ships whatever the catalogue looked like last time
+          # someone edited that file.
+          WIX_CLIENT_ID: ${{ secrets.WIX_CLIENT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
