@@ -1650,3 +1650,26 @@ html.sg-locked { overflow: hidden; }
   .shop-handoff { grid-template-columns: minmax(0,1.3fr) minmax(0,420px); gap: 56px; align-items: start; }
 }
 .shop-handoff__cta { width: 100%; text-align: center; margin-top: 18px; }
+
+/* ---- delivery & returns, 30 Nov --------------------------------------
+   A reading page, so it is a single measured column rather than the
+   shop's grids. 66ch: long enough not to feel like a receipt, short
+   enough to actually read. */
+.shop-policy { max-width: 66ch; padding-bottom: 110px; color: var(--n-900); }
+.shop-policy__lead {
+  margin: 0 0 8px; font-size: var(--t-lead); line-height: var(--lh-lead);
+}
+.shop-policy__sec { margin-top: clamp(32px, 4vw, 48px); }
+.shop-policy__h {
+  margin: 0 0 14px; font-size: clamp(19px, 2.2vw, 24px); letter-spacing: -.01em;
+}
+.shop-policy p { margin: 0 0 14px; font-size: 15px; line-height: 1.65; }
+.shop-policy__list { margin: 0 0 14px; padding-left: 20px; }
+.shop-policy__list li { font-size: 15px; line-height: 1.65; margin-bottom: 7px; }
+.shop-policy__note {
+  padding: 14px 16px; background: var(--n-100);
+  border-left: 2px solid var(--ember-600);
+  font-size: 14px !important;
+}
+.shop-policy a { color: inherit; border-bottom: 1px solid currentColor; }
+.shop-policy__cta { display: inline-block; border-bottom: 0; margin-top: 4px; }

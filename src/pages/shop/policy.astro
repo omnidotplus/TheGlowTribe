@@ -1,0 +1,96 @@
+---
+/* DELIVERY & RETURNS — 30 Nov.
+
+   Two sections, kept apart deliberately.
+
+   FAULTY GOODS is statutory: FCCPA 2018 s.132 gives the buyer three
+   months from delivery to demand a repair, replacement or refund, and a
+   shop policy cannot shorten it. Writing "14 days, no exceptions" over
+   the top of that is unenforceable, so the page states the real window.
+
+   EXCHANGES is the shop's own offer, where it is free to set the terms.
+   7 days, unworn, buyer pays return postage -- the Nigerian norm, and
+   exchange rather than refund because a sold-through run cannot be
+   re-printed for one piece.
+
+   Collapsing the two into one "returns" section is the common mistake:
+   it either over-promises refunds on change-of-mind or under-states the
+   statutory right on faults.
+
+   TODO(client): confirm the two-week window and the exchange terms with
+   whoever fulfils these orders. */
+import Layout from '../../layouts/Layout.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import { WHATSAPP_NUMBER } from '../../data/merch';
+
+const wa = `https://wa.me/${WHATSAPP_NUMBER}`;
+---
+<Layout
+  title="Delivery & returns | The Glow Tribe Shop"
+  description="How long delivery takes, and what happens if something is wrong."
+  pageStylesHref="/styles/shop.css"
+  bodyClass="shop"
+>
+  <Nav current="shop" ctaMuted />
+
+  <main class="shop-paper shop-sub__top">
+    <div class="shop-container shop-policy" data-fade>
+      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / Delivery &amp; returns</p>
+      <h1 class="shop__h2" style="color: var(--n-900)">Delivery &amp; returns.</h1>
+
+      <p class="shop-policy__lead">Every piece is printed in a small batch.
+         This is what that means for your order.</p>
+
+      <section class="shop-policy__sec">
+        <h2 class="shop-policy__h">Delivery</h2>
+        <!-- One line: Astro collapses a newline+indent directly before an
+             inline tag, which turned "arrive in <b>about two weeks</b>"
+             into "arrive inabout two weeks". -->
+        <p>We ship <b>within Nigeria only</b>. Orders arrive in <b>about two weeks</b>.</p>
+        <p>Most of that window is production. Pieces are printed to order in
+           batches rather than held in stock, which is why a run sells out
+           and why the wait is longer than warehouse retail. If a batch slips,
+           you hear from us before the two weeks is up.</p>
+        <p>Delivery cost depends on your location and is confirmed with you
+           before payment. No payment is taken on this website.</p>
+      </section>
+
+      <section class="shop-policy__sec">
+        <h2 class="shop-policy__h">Faulty or not as described</h2>
+        <p>If a piece arrives damaged, defective, or different from what was
+           ordered &mdash; the wrong print, the wrong size, a seam or a print
+           that fails in normal wear &mdash; you have <b>three months from delivery</b> to
+           return it for a repair, a replacement or a refund.</p>
+        <p>We cover return postage on these.</p>
+        <p class="shop-policy__note">This reflects your rights under section
+           132 of the Federal Competition and Consumer Protection Act 2018.
+           Nothing on this page limits them. The Federal Competition and
+           Consumer Protection Commission accepts complaints at <a
+           href="https://fccpc.gov.ng" rel="noopener noreferrer" target="_blank">fccpc.gov.ng</a>.</p>
+      </section>
+
+      <section class="shop-policy__sec">
+        <h2 class="shop-policy__h">Exchanges</h2>
+        <p>Changed your mind on a size? Tell us within <b>7 days</b> of delivery
+           and we will exchange it, subject to what remains in the run.</p>
+        <ul class="shop-policy__list">
+          <li>Unworn and unwashed, with tags attached.</li>
+          <li>You cover postage back to us. We cover sending the replacement.</li>
+          <li>Exchange only &mdash; a run that has sold through cannot be
+              re-printed for a single piece.</li>
+        </ul>
+      </section>
+
+      <section class="shop-policy__sec">
+        <h2 class="shop-policy__h">Making a claim</h2>
+        <p>Message the shop on WhatsApp with your name and what you ordered.
+           Someone will take it from there.</p>
+        <p><a class="shop-cta shop-policy__cta" href={wa} rel="noopener noreferrer" target="_blank">Message the shop</a></p>
+      </section>
+
+    </div>
+  </main>
+
+  <Footer />
+</Layout>
