@@ -10,57 +10,61 @@ yet rather than failing silently.
 
 ---
 
-## Wix and Paystack are not alternatives
+## How a sale works today
 
-They are two different jobs, and in this build they never touch each other's.
+**There is no payment gateway, by decision.** Checkout hands the order to a
+salesperson on WhatsApp.
 
-| Layer | Job | Cost |
-|---|---|---|
-| **Wix Headless** | The catalogue. Where the client adds, edits and removes products. | **Free.** |
-| **Paystack** | The money. Card, transfer, USSD, Verve. | **1.5%** per transaction. |
-| **Apps Script** | The backend a static site doesn't have. Decides the amount, verifies the charge. | **Free.** |
+```
+customer                 this site                      WhatsApp
+   │                        │                              │
+   ├─ add to bag ──────────▶│ localStorage                 │
+   ├─ review order ────────▶│ names, sizes, quantities      │
+   ├─ Continue on WhatsApp ─┼─────────────────────────────▶│ 0913 048 6169
+   │                        │                              ├─ sizes
+   │                        │                              ├─ delivery
+   │                        └─ bag kept, nothing charged   └─ payment
+```
 
-**No Wix Premium.** Premium is what Wix charges to run *its own* checkout.
-This shop doesn't use it — the bag is on this site and the payment is
-Paystack's, so Wix's payment plan never enters into it. Wix is a CMS here,
-nothing more.
+The message carries **names, sizes and quantities — never prices.** The
+total is computed in a browser and a WhatsApp prefill is editable before
+it is sent, so quoting money there would turn a tamperable number into
+something that reads like an agreed price. The total is shown *on the
+page*, beside the line prices that justify it, where it can be checked.
 
-(Worth knowing: Wix Payments doesn't operate in Nigeria anyway. Even on
-Premium you'd be connecting Paystack, DPO, SeerBit or PayPal. So the only
-thing Premium would buy is Wix's cart — which we've replaced.)
+The number lives in two places, both public information printed on the
+page anyway: `src/data/merch.ts` and `public/scripts/whatsapp.js`.
+
+**Nothing on this site takes a payment.** No gateway, no secret key, no
+webhook, no card field, no PCI question, no monthly plan.
 
 ---
 
-## WHAT YOU NEED TO GET
+## When Paystack comes back
 
-Two accounts. Both free to open.
+Not now, client's decision. The pieces that make it cheap later are
+already here, so this is a note rather than a plan:
 
-### Paystack — 15 minutes
+- **`/shop/prices.json`** still exists and is still the server-computed
+  price list. That was the hard part — a checkout must never price an
+  order from numbers the browser handed it, and this is what a payment
+  endpoint would read to total an order itself.
+- **The bag** (`public/scripts/shop-cart.js`) is unchanged and already
+  stores slugs, sizes and quantities only. No prices in localStorage.
+- **The Apps Script endpoint** that initialised a Paystack transaction,
+  verified the webhook signature, logged orders to a sheet and emailed the
+  customer is in git history — `git show 3678fb6^:site/paystack-script.gs`.
+  It was working code, not a sketch; it just has nothing to do until
+  there is a reason to charge a card.
 
-1. **Create an account** at [paystack.com](https://paystack.com).
+What you would need at that point: a Paystack account (a **Starter
+Business** is enough — BVN and a personal bank account, no CAC, capped at
+₦8,000,000 lifetime), the secret key in Script Properties, and the
+checkout button pointed back at the endpoint instead of `wa.me`.
 
-   A **Starter Business** is enough to run this shop — BVN and a personal
-   bank account, no CAC. It caps **lifetime** collections at ₦8,000,000
-   (roughly 320-400 pieces at these prices) and withholds Transfers,
-   Terminals and Identity Verification, none of which this shop uses.
-   Upgrading to a Registered Business later keeps the same account and
-   keys, so nothing here breaks.
+---
 
-   The thing to decide before opening it: a Starter settles to a *personal*
-   account matching the BVN, so the tribe's merch revenue lands in one
-   individual's account. Legal and common, but worth agreeing with the
-   client rather than defaulting into.
-2. **Settings → API Keys & Webhooks**, copy the **Secret Key**.
-   - `sk_test_…` while we're testing
-   - `sk_live_…` when you go live
-   - The **Public Key is not needed** — the secret key lives on the server
-     and the browser never gets a key at all.
-3. **Set the webhook URL** on that same page to the Apps Script `/exec` URL
-   from step 3 below, with `?signature=` on the end.
-
-**Send me the TEST secret key only.** I'll prove a full transaction end to
-end with Paystack's test card. Don't send me a live key — swap that in
-yourself at the end.
+## Setting up Wix
 
 ### Wix — 20 minutes
 
@@ -78,70 +82,31 @@ yourself at the end.
      the price on this site.
    - **Slug** — match the slugs in the table, so links land correctly.
 
-### What I need from you
-
-| | |
-|---|---|
-| Paystack **test** secret key | to prove a real transaction completes |
-| Wix **client ID** | to switch the catalogue over from the fallback list |
-| Where the site is deployed | Netlify / Vercel / something else — for the rebuild hook |
-
-Nothing else. I don't need your live key, your Wix password, or your bank
-details, and I won't ask for them.
-
----
-
-## 1. The SDK
+### The SDK
 
 **Done.** `@wix/sdk` and `@wix/stores` are in `package.json`, written
 against their real type definitions — the V3 catalogue
 (`productsV3.searchProducts`), not the V1 API most tutorials still show.
 
-## 2. Deploy the payment endpoint
-
-`paystack-script.gs` is the backend. It is the reason a customer cannot
-change what they are charged.
-
-1. Open the Google Sheet that already holds registrations →
-   **Extensions → Apps Script**.
-2. Add a new file, paste in `paystack-script.gs`.
-3. **Project Settings → Script Properties**, add:
-
-   | Property | Value |
-   |---|---|
-   | `PAYSTACK_SECRET_KEY` | `sk_test_…` then `sk_live_…` |
-   | `SITE_URL` | `https://theglowtribe.com` |
-   | `WIX_CLIENT_ID` | *(optional — for writing orders back)* |
-   | `WIX_CLIENT_SECRET` | *(optional — same)* |
-
-4. **Deploy → New deployment → Web app.**
-   - Execute as: **Me**
-   - Who has access: **Anyone**
-
-   That second setting is the trap `REGISTRATION_SETUP.md` already warns
-   about — "Anyone with Google account" silently fails for logged-out
-   visitors.
-5. Copy the `/exec` URL into `site/.env`:
-
-   ```
-   PUBLIC_PAY_ENDPOINT=https://script.google.com/macros/s/…/exec
-   ```
-
-6. Paste the same URL (plus `?signature=`) into Paystack's webhook field.
-
-## 3. The Wix client ID
+### The client ID
 
 `site/.env` — gitignored, never committed:
 
 ```
 WIX_CLIENT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-PUBLIC_PAY_ENDPOINT=https://script.google.com/macros/s/…/exec
 ```
 
-Add both to the host's environment settings too, or production builds
-won't see them.
+Add it to Vercel's environment variables too. The shop routes render on
+demand, so this is read on every regeneration, not only at build — if it
+is missing in production the shop quietly serves the fallback list in
+`src/data/merch.ts` and looks fine while being wrong.
 
-## 4. The products
+`WIX_API_KEY` and `WIX_SITE_ID` are admin credentials for
+`scripts/wix-seed.mjs`. They belong in `.env` only — never in Vercel,
+never in the browser, never prefixed `PUBLIC_`. If that key leaks, someone
+can delete the catalogue.
+
+### The products
 
 | Product | Brand | Slug | Price |
 |---|---|---|---|
@@ -155,56 +120,19 @@ won't see them.
 
 Images are web-ready in `site/public/img/shop/`.
 
-## 5. Wire the rebuild
+### Keeping the catalogue current
 
-The catalogue is read **at build time**, so a Wix edit appears after a
-rebuild.
+Nothing to wire. The shop routes render on demand and cache for 60
+seconds (`astro.config.mjs`), so a change in Wix is live within a minute
+with no rebuild, no deploy hook and no button.
 
-1. Get a deploy hook URL from the host (Netlify: *Build & deploy → Build
-   hooks*; Vercel: *Settings → Git → Deploy Hooks*).
-2. Wix → *Settings → Webhooks* → point *Product Created / Updated /
-   Deleted* at it.
+`.github/workflows/refresh-catalogue.yml` still runs daily as a safety
+net; it is not what makes edits appear.
 
-Client edits a product → site rebuilds → live in about a minute.
-
----
-
-## How a sale actually flows
-
-```
-customer           this site              Apps Script          Paystack
-   │                   │                       │                  │
-   ├─ add to bag ─────▶│ localStorage           │                  │
-   │                   │ (slugs + sizes only)   │                  │
-   ├─ checkout ───────▶├── slugs + qty ────────▶│                  │
-   │                   │                       ├─ reads prices.json
-   │                   │                       ├─ totals it ITSELF │
-   │                   │                       ├─ initialize ─────▶│
-   │◀────────────────────── authorization_url ─┤                  │
-   ├─ pays ───────────────────────────────────────────────────────▶│
-   │                                           │◀─ webhook ────────┤
-   │                                           ├─ verify ─────────▶│
-   │                                           ├─ write to Sheet
-   │                                           ├─ email customer
-   │                                           └─ create order in Wix*
-   │◀─ redirect to /shop/confirmation
-```
-
-\* best effort. Admin writes need the Wix client secret, and whether a
-free headless project may create orders is **not documented either way**.
-If it fails, the payment has already succeeded and the order is already in
-the Sheet — only the Wix-side record is missing. Money first, bookkeeping
-second.
-
-### Why there is an endpoint and not a Paystack popup
-
-Paystack's popup takes its amount from the page. Anyone with devtools can
-change ₦25,000 to ₦100 before it opens, and without a secret key you cannot
-verify afterwards what was really paid. So the browser here sends **slugs
-and quantities, never a price**, and the endpoint re-reads
-`/shop/prices.json` and totals the order itself.
-
----
+For an instant purge, a `HEAD` request to a shop URL carrying
+`x-prerender-revalidate: $ISR_BYPASS_TOKEN` regenerates that page
+immediately. Set `ISR_BYPASS_TOKEN` in Vercel's environment variables to
+any random string.
 
 ## Open questions for the client
 
