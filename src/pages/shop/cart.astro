@@ -47,8 +47,11 @@ import DropsNotify from '../../components/DropsNotify.astro';
             <span>Total</span>
             <span id="bagTotal">—</span>
           </div>
-          <p class="shop-bag__note">Shipping is worked out at checkout.</p>
-          <a class="shop-cta shop-bag__cta" href="/shop/checkout">Checkout</a>
+          <!-- 25 Nov: was "Checkout" over "Shipping is worked out at
+               checkout", which promised a card form. The order goes to a
+               salesperson on WhatsApp, so the button says where it goes. -->
+          <p class="shop-bag__note">Delivery and payment are arranged with the shop directly.</p>
+          <a class="shop-cta shop-bag__cta" href="/shop/checkout">Review order</a>
           <a class="shop-bag__back" href="/shop/all">Keep shopping</a>
         </div>
       </div>

@@ -1,5 +1,9 @@
 # build output
 dist/
+# Build output from the Vercel adapter. Generated on every build, 166
+# files of it, and Vercel rebuilds it server-side anyway -- committing it
+# only produces conflicts on a file nobody reads.
+.vercel/
 # generated types
 .astro/
 

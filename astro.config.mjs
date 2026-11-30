@@ -42,13 +42,12 @@ export default defineConfig({
          render from localStorage, so there is nothing worth caching and
          plenty worth getting wrong.
 
-         /shop/prices.json is deliberately NOT excluded. It is what the
-         payment endpoint trusts when it totals an order, and the risk to
-         avoid is not staleness -- it is DISAGREEMENT. A live till against
-         a 60s-cached shop would quote one price and charge another; both
-         on the same 60s cache can only ever be stale together, which is
-         the failure nobody notices or minds. */
-      exclude: ['/shop/cart', '/shop/checkout', '/shop/confirmation'],
+         /shop/prices.json is deliberately NOT excluded. It is where the
+         bag and the order recap get their prices, so it wants the same
+         60s window as the pages those numbers sit next to -- a cached
+         shop beside a live manifest would show two different prices for
+         one shirt on one screen. */
+      exclude: ['/shop/cart', '/shop/checkout'],
       bypassToken: process.env.ISR_BYPASS_TOKEN,
     },
   }),

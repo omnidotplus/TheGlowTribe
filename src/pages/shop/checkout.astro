@@ -1,46 +1,24 @@
 ---
-/* SUPERSEDED, 3 Nov. Wix hosts the cart, the payment and
-   the order confirmation now, so this page is no longer in any user path --
-   nothing links to it. Kept, not deleted, because its layout is the recap
-   and success pattern we would reuse if checkout ever comes back on-site.
-   Its line items are still placeholder products.
+/* CHECKOUT — 25 Nov. The order is handed to a salesperson on WhatsApp.
 
-   ORIGINAL NOTES BELOW.
- CHECKOUT — the review step before the Wix-hosted payment handoff
-   (MARKETPLACE_ARCHITECTURE.md: this codebase never touches a Paystack key
-   or card details). Paper ground, not ember -- a calmer, form-like task,
-   one of the three grounds DESIGN.md permits. No footer (client note,
-   16 Oct): checkout screens drop nav-level exits on purpose.
+   WHAT WENT, AND WHY. This page used to collect email, full name, address
+   line 1 and 2, city, phone and country before handing off. Every one of
+   those is a field the salesperson is about to ask for anyway, in a
+   conversation where they can check the answer. Asking first means typing
+   an address twice, and a seven-field form between someone and a t-shirt
+   is where carts get abandoned.
 
-   17 Oct, client note: "i need a checkout screen and finalization of
-   order.. the different components and interaction". Expanded from a
-   review-only screen (line items + totals) to the real component set a
-   checkout needs -- contact, shipping address, order recap, then the
-   payment hand-off -- wrapped in one <form> so native validation gates
-   the submit. The hand-off itself stays honest to the architecture: this
-   codebase never collects card details (MARKETPLACE_ARCHITECTURE.md), so
-   "Continue to payment" doesn't fake a payment step in our own UI -- it
-   shows a brief redirect state (what a real Wix handoff looks like from
-   the user's side) and lands on /shop/confirmation, which is what Wix
-   would redirect back to once Paystack clears the charge. */
+   So the page is now what it actually is: a last look at the bag, and a
+   button. The form is the conversation.
+
+   Paper ground, same calm register as before -- this is still a task, not
+   a browse. No footer (client note, 16 Oct). */
 import Layout from '../../layouts/Layout.astro';
 import Nav from '../../components/Nav.astro';
 import DropsNotify from '../../components/DropsNotify.astro';
-
-/* 24 Nov: Paystack is deliberately later, so the pay control has to say so
-   at BUILD time rather than letting someone fill in a whole address form
-   and then fail on submit. A button that errors is worse than a button
-   that admits it is not open. */
-const payReady = Boolean(import.meta.env.PUBLIC_PAY_ENDPOINT);
-
-/* 3 Nov: the recap is rendered from the real bag on load, not from two
-   hard-coded line items. Nigeria first and selected: the shop prices in
-   Naira and ships from Warri, so defaulting to the United Kingdom was a
-   leftover from the GBP placeholder build. */
-const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canada'];
 ---
 <Layout
-  title="Checkout | The Glow Tribe Shop"
+  title="Your order | The Glow Tribe Shop"
   description="Review your order."
   pageStylesHref="/styles/shop.css"
   bodyClass="shop"
@@ -49,116 +27,52 @@ const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canad
 
   <main class="shop-paper shop-sub__top">
     <div class="shop-container" data-fade>
-      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / Checkout</p>
+      <p class="shop-breadcrumb"><a href="/shop">Shop</a> / <a href="/shop/cart">Bag</a> / Order</p>
       <h1 class="shop__h2" style="color: var(--n-900)">Your order.</h1>
 
-      <form class="shop-checkout" id="checkout-form"
-            data-endpoint={import.meta.env.PUBLIC_PAY_ENDPOINT || ""}>
-        <div class="shop-checkout__main">
-
-          <section class="shop-checkout__section">
-            <p class="shop-checkout__label">Contact</p>
-            <div class="shop-field-grid">
-              <div class="shop-field shop-field--full">
-                <label for="email">Email</label>
-                <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@studio.com">
-              </div>
-            </div>
-          </section>
-
-          <section class="shop-checkout__section">
-            <p class="shop-checkout__label">Shipping address</p>
-            <div class="shop-field-grid">
-              <div class="shop-field shop-field--full">
-                <label for="name">Full name</label>
-                <input id="name" name="name" type="text" required autocomplete="name">
-              </div>
-              <div class="shop-field shop-field--full">
-                <label for="address1">Address</label>
-                <input id="address1" name="address1" type="text" required autocomplete="address-line1">
-              </div>
-              <div class="shop-field shop-field--full">
-                <label for="address2">Apartment, suite, etc. (optional)</label>
-                <input id="address2" name="address2" type="text" autocomplete="address-line2">
-              </div>
-              <div class="shop-field">
-                <label for="city">City</label>
-                <input id="city" name="city" type="text" required autocomplete="address-level2">
-              </div>
-              <div class="shop-field">
-                <label for="phone">Phone</label>
-                <input id="phone" name="phone" type="tel" required autocomplete="tel"
-                       inputmode="tel" placeholder="080…">
-              </div>
-              <div class="shop-field shop-field--full">
-                <label for="country">Country</label>
-                <select id="country" name="country" required autocomplete="country-name">
-                  {countries.map((c, i) => <option selected={i === 0}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-          </section>
-
-          <section class="shop-checkout__section">
-            <p class="shop-checkout__label" id="orderLabel">Order</p>
-            <div class="shop-cart" id="orderLines"></div>
-          </section>
-
+      <div class="shop-handoff">
+        <div class="shop-handoff__main">
+          <p class="shop-checkout__label" id="orderLabel">Order</p>
+          <div class="shop-cart" id="orderLines"></div>
         </div>
 
-        <div class="shop-summary">
-          <div class="shop-summary__row"><span>Subtotal</span><span id="sumSubtotal">—</span></div>
-          <div class="shop-summary__row"><span>Shipping</span><span>Arranged after checkout</span></div>
-          <div class="shop-summary__row shop-summary__row--total"><span>Total</span><span id="sumTotal">—</span></div>
-          {payReady ? (
-            <>
-              <button type="submit" class="shop-cta" id="checkout-submit">Pay with Paystack</button>
-              <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
-              <p class="shop-checkout__note">Payment is completed on Paystack — card, transfer or USSD. We never see or store your card details.</p>
-            </>
-          ) : (
-            <>
-              <button type="button" class="shop-cta" id="checkout-submit" disabled>Checkout opens soon</button>
-              <p class="shop-checkout__error" id="checkoutError" role="alert" hidden></p>
-              <p class="shop-checkout__note">Payment isn&rsquo;t switched on yet. Your bag is saved on this device — add the pieces you want and come back, or get the drop notice below and we&rsquo;ll tell you the moment it opens.</p>
-            </>
-          )}
-        </div>
-      </form>
+        <aside class="shop-summary">
+          <div class="shop-summary__row shop-summary__row--total">
+            <span>Total</span><span id="sumTotal">&mdash;</span>
+          </div>
+
+          <!-- The link is built from the bag on load, so it carries the
+               real pieces rather than a generic "I want to order". -->
+          <a class="shop-cta shop-handoff__cta" id="waLink" href="#" rel="noopener noreferrer" target="_blank">
+            Continue on WhatsApp
+          </a>
+
+          <p class="shop-checkout__note">This opens a chat with the shop,
+             already listing what you picked. Sizes, delivery and payment
+             are arranged there &mdash; nothing is charged on this site.</p>
+
+          <a class="shop-bag__back" href="/shop/cart">Back to bag</a>
+        </aside>
+      </div>
     </div>
   </main>
 
   <DropsNotify />
 
-  <!-- 17 Oct: native validation gates the hand-off (required fields,
-       type=email) -- invalid fields get the browser's own focus+message,
-       nothing custom to maintain.
-
-       3 Nov: the hand-off is real now. The browser posts SLUGS AND
-       QUANTITIES; it does not post a price, and the endpoint does not read
-       one from the request -- it re-reads /shop/prices.json server-side and
-       totals the order itself. That is the whole reason there is an
-       endpoint rather than a Paystack popup: a popup takes its amount from
-       the page, and anyone with devtools can edit the page.
-
-       is:inline: shop-cart.js lives in public/. -->
+  <!-- is:inline: shop-cart.js lives in public/. -->
   <script type="module" is:inline>
-    import { detailed, read, naira } from '/scripts/shop-cart.js';
+    import { detailed, naira } from '/scripts/shop-cart.js';
+    import { whatsappOrderUrl } from '/scripts/whatsapp.js';
 
-    const form   = document.getElementById('checkout-form');
-    const submit = document.getElementById('checkout-submit');
-    const errEl  = document.getElementById('checkoutError');
-    const ENDPOINT = form.dataset.endpoint || '';   /* set at build from PUBLIC_PAY_ENDPOINT */
+    const link = document.getElementById('waLink');
 
-    /* ---- the recap ---- */
-    async function paint() {
+    (async () => {
       let data;
       try { data = await detailed(); } catch { return; }
 
-      if (!data.lines.length) {
-        location.replace('/shop/cart');
-        return;
-      }
+      /* Nothing to hand over: send them back rather than offering a
+         button that would open an empty conversation. */
+      if (!data.lines.length) { location.replace('/shop/cart'); return; }
 
       document.getElementById('orderLabel').textContent =
         `Order · ${data.lines.reduce((n, l) => n + l.qty, 0)} item${data.lines.length > 1 ? 's' : ''}`;
@@ -173,59 +87,11 @@ const countries = ['Nigeria', 'Ghana', 'United Kingdom', 'United States', 'Canad
           <span class="shop-cart__price">${naira(l.line)}</span>
         </div>`).join('');
 
-      document.getElementById('sumSubtotal').textContent = naira(data.total);
-      document.getElementById('sumTotal').textContent    = naira(data.total);
-    }
+      /* The total is shown HERE, where the prices beside it are visible
+         and checkable, and deliberately left out of the message. */
+      document.getElementById('sumTotal').textContent = naira(data.total);
 
-    /* ---- the hand-off ---- */
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      errEl.hidden = true;
-
-      /* Belt and braces: the control is already rendered disabled when
-         there is no endpoint, so this only catches a stray Enter in a
-         text field. */
-      if (!ENDPOINT) return;
-
-      submit.disabled = true;
-      submit.dataset.state = 'redirecting';
-      submit.textContent = 'Taking you to Paystack…';
-
-      const f = Object.fromEntries(new FormData(form));
-      const address = [f.address1, f.address2, f.city, f.country]
-        .filter(Boolean).join(', ');
-
-      try {
-        /* text/plain on purpose: an Apps Script web app does not answer a
-           CORS preflight, so application/json would be blocked before it
-           ever arrived. Same convention as the registration form. */
-        const res = await fetch(ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            items: read(),
-            customer: { name: f.name, email: f.email, phone: f.phone },
-            address,
-          }),
-        });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'could not start the payment');
-
-        /* The bag is NOT cleared here. It is cleared on the confirmation
-           page, and only after Paystack says the reference succeeded --
-           otherwise anyone who backs out of the payment page loses the
-           order they were about to pay for. */
-        sessionStorage.setItem('tgt.pendingRef', data.reference);
-        location.href = data.authorization_url;
-      } catch (err) {
-        submit.disabled = false;
-        delete submit.dataset.state;
-        submit.textContent = 'Pay with Paystack';
-        errEl.hidden = false;
-        errEl.textContent = String(err.message || err);
-      }
-    });
-
-    paint();
+      link.href = whatsappOrderUrl(data.lines);
+    })();
   </script>
 </Layout>

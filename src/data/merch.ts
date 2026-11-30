@@ -157,30 +157,36 @@ export const FALLBACK_PRODUCTS: Product[] = [
 ];
 
 /* ---- the checkout handoff ----------------------------------------------
-   Wix hosts the cart and the payment. This site never collects a card.
+   25 Nov, client: no payment gateway. Checkout hands the order to a
+   salesperson on WhatsApp, who takes it from there.
 
-   TODO(client): paste the Wix Headless site URL (Wix dashboard ->
-   Settings -> Headless, the "site URL" for the storefront). Until it is
-   here, every buy control renders disabled rather than linking nowhere --
-   a buy button that silently fails is worse than one that says it is not
-   open yet. See SHOP_SETUP.md.
+   That is not a downgrade for a shop this size. Seven pieces in small
+   runs, sold to a community that already talks to these people -- a
+   human closing the sale beats a card form, and it removes the whole
+   surface that was worrying: no gateway, no secret key, no webhook, no
+   PCI question, no monthly plan, nothing to leak.
 
-   NOTE: reading the catalogue from Wix is free. TAKING MONEY is not --
-   Wix needs a Premium plan (from ~$29/mo) before a real payment clears. */
-export const WIX_CHECKOUT_BASE = '';
+   WHY THE MESSAGE CARRIES NO PRICES (client's instruction, and it is the
+   right one): the bag's total is computed in a browser. Quoting it into a
+   message the customer can edit before sending turns a tamperable number
+   into something that looks like an agreed price. Names, sizes and
+   quantities are facts the salesperson can verify against the shop;
+   money is settled by the person who is accountable for it. */
 
-export const CHECKOUT_READY = WIX_CHECKOUT_BASE !== '';
+/* 09130486169 in international form -- wa.me rejects a leading 0 and any
+   spaces or punctuation. */
+export const WHATSAPP_NUMBER = '2349130486169';
 
-/* A product that arrived from Wix carries its own URL, so it is buyable
-   even before WIX_CHECKOUT_BASE is filled in. */
-export const canBuy = (p: Product): boolean => CHECKOUT_READY || Boolean(p.wixUrl);
+export interface BagLine { name: string; size?: string; qty: number; }
 
-export function checkoutUrl(p?: Product): string {
-  /* Wix hands back a real product URL once it is the source; trust it over
-     a slug we assembled ourselves. */
-  if (p?.wixUrl) return p.wixUrl;
-  if (!WIX_CHECKOUT_BASE) return '#checkout-pending';
-  return p ? `${WIX_CHECKOUT_BASE}/product-page/${p.slug}` : WIX_CHECKOUT_BASE;
+export function whatsappOrderUrl(lines: BagLine[]): string {
+  const items = lines
+    .map(l => `\u2022 ${l.name}${l.size ? ` \u2014 size ${l.size}` : ''} \u00d7 ${l.qty}`)
+    .join('\n');
+  const text =
+    `Hi The Glow Tribe, I'd like to order:\n\n${items}\n\n` +
+    `Sent from theglowtribe.com`;
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
 }
 
 /* ---- derived helpers --------------------------------------------------- */
